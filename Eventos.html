@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reportar Evento de Riesgo Operacional</title>
+  
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <!-- Librerías para exportar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --border: #e2e8f0;
+      --text-main: #2d3748;
+      --text-muted: #718096;
+      --white: #ffffff;
+      --green-btn: #2f855a;
+      --green-soft: #e6f4ea;
+      --red-error: #dc3545;
+      --bg-body: #f4f6f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: var(--primary);
+      color: var(--white);
+      border-bottom: 1px solid rgba(255,255,255,0.16);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.16);
+    }
+    .top-bar h1 { font-size: 1.25rem; font-weight: 700; color: var(--white); }
+    .top-bar .sub { font-size: 0.85rem; color: rgba(255,255,255,0.78); }
+    .top-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.1);
+      color: var(--white);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .top-back:hover { background: rgba(255,255,255,0.2); color: var(--white); }
+
+    .evento-wrapper {
+      max-width: 1460px;
+      margin: 20px auto;
+      background: var(--white);
+      border-radius: 14px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      display: grid;
+      grid-template-columns: 220px 1fr 350px;
+      min-height: 760px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .evento-wrapper.events-view { grid-template-columns: 220px minmax(0, 1fr); }
+    .evento-wrapper.events-view .ev-right { display: none; }
+    .evento-wrapper.events-view .ev-center { border-right: none; }
+
+    .ev-left {
+      background: #fafbfc;
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .ev-group-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-weight: 700;
+      margin: 12px 0 6px 10px;
+      letter-spacing: 0.5px;
+    }
+    .ev-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 2px;
+      transition: all 0.15s;
+    }
+    .ev-nav-btn:hover { background: #eef2f6; color: var(--primary); }
+    .ev-nav-btn.active { background: var(--green-soft); color: #1b6b3a; font-weight: 600; }
+    .ev-nav-btn .check { font-size: 0.75rem; color: #2f855a; opacity: 0; }
+    .ev-divider { height: 1px; background: var(--border); margin: 10px 0; }
+    .ev-note { font-size: 0.72rem; color: #94a3b8; padding: 8px 6px 0; border-top: 1px solid var(--border); line-height: 1.4; }
+
+    .ev-center {
+      padding: 24px 36px;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .ev-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .ev-header h2 { font-size: 1.4rem; font-weight: 700; color: #1e293b; }
+
+    .ev-section { display: none; }
+    .ev-section.active { display: block; animation: fade 0.2s; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    .field-block { margin-bottom: 16px; }
+    .field-block label { display: block; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .field-block .req { color: var(--red-error); }
+    .ev-input {
+      width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.93rem; outline: none; transition: all 0.2s; background: #fff;
+    }
+    .ev-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,95,0.1); }
+    .ev-input.error { border-color: var(--red-error); background: #fffafa; }
+    .err-msg { color: var(--red-error); font-size: 0.78rem; margin-top: 4px; display: none; }
+    .err-msg.show { display: block; }
+
+    .textarea-wrap { position: relative; }
+    .char-counter { position: absolute; bottom: 8px; right: 12px; font-size: 0.75rem; color: #94a3b8; background: rgba(255,255,255,0.85); padding: 0 4px; }
+
+    .datetime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 6px; }
+    .sec-title { font-size: 1.05rem; font-weight: 700; color: #1e293b; margin-top: 22px; margin-bottom: 2px; }
+    .sec-sub { font-size: 0.82rem; color: #64748b; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .ev-right {
+      background: #fafbfc;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .reporter-top { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 18px; }
+    .reporter-top .lbl { color: #475569; font-size: 0.82rem; font-weight: 600; }
+
+    .status-crit-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; margin-bottom: 18px; }
+    .meta-lbl { font-size: 0.75rem; color: #64748b; margin-bottom: 3px; }
+    .meta-val { font-size: 0.88rem; font-weight: 700; color: #1e293b; }
+
+    select.crit-select {
+      padding: 6px 10px; border-radius: 6px; border: 1px solid #86efac;
+      background: #34d399; color: #064e3b; font-weight: 700; font-size: 0.82rem; width: 100%; cursor: pointer;
+    }
+    select.crit-select.medio { background: #fde047; border-color: #eab308; color: #713f12; }
+    select.crit-select.alto { background: #f87171; border-color: #dc2626; color: #7f1d1d; }
+    select.crit-select.muyalto { background: #991b1b; border-color: #7f1d1d; color: #fff; }
+
+    .timeline { position: relative; margin: 10px 0 18px 6px; padding-left: 24px; border-left: 2px solid #e2e8f0; }
+    .tl-item { position: relative; margin-bottom: 16px; }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-dot { position: absolute; left: -31px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #cbd5e1; }
+    .tl-dot.active { border-color: #2f855a; background: #2f855a; }
+    .tl-title { font-size: 0.85rem; font-weight: 500; color: #334155; }
+    .tl-date { font-size: 0.75rem; color: #94a3b8; }
+
+    .assigned-box {
+      display: flex; align-items: center; gap: 10px; background: #eef2f6;
+      padding: 6px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 500;
+      color: #94a3b8; margin-bottom: 14px; min-height: 42px;
+    }
+    .assigned-box.asignado { color: #1e293b; font-weight: 600; }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 50%; background: #cbd5e1; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0;
+    }
+    .assigned-box.asignado .avatar { background: #2f855a; }
+
+    .switch-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; font-size: 0.86rem; font-weight: 500; }
+    .mini-select { padding: 5px 14px; border-radius: 6px; border: 1px solid #bbf7d0; background: var(--green-soft); color: #166534; font-weight: 700; font-size: 0.8rem; }
+
+    .money-title {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8;
+      font-weight: 700; border-top: 1px solid var(--border); padding-top: 10px; margin: 10px 0 8px;
+    }
+    .money-row { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 5px; }
+    .money-val { font-weight: 700; color: #1e293b; }
+
+    .ev-buttons { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-cancel { background: none; border: none; font-weight: 600; color: #475569; cursor: pointer; padding: 8px 14px; }
+    .btn-create {
+      background: var(--green-btn); color: white; border: none; border-radius: 24px;
+      padding: 10px 34px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-create:hover { background: #226644; }
+
+    .events-table-card {
+      max-width: 1460px; margin: 24px auto 40px; background: var(--white);
+      border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    #sec-eventos .events-table-card { max-width: none; margin: 0; box-shadow: none; padding: 0; border: none; }
+    .events-table-card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 16px; }
+    table.ev-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.ev-table th { background: #f8fafc; padding: 10px; text-align: left; color: var(--primary); border-bottom: 2px solid var(--border); white-space: nowrap; }
+    table.ev-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .pill { padding: 3px 9px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .btn-details {
+      padding: 7px 12px; border: 1px solid var(--primary); border-radius: 6px;
+      background: var(--white); color: var(--primary); font-size: 0.8rem;
+      font-weight: 600; white-space: nowrap; cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn-details:hover { background: var(--primary); color: var(--white); }
+
+    .event-details-dialog {
+      width: min(720px, calc(100vw - 32px)); max-height: 80vh; padding: 0;
+      border: 0; border-radius: 14px; color: var(--text-main);
+      box-shadow: 0 20px 60px rgba(15,23,42,0.25);
+    }
+    .event-details-dialog[open] { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); margin: 0; }
+    .event-details-dialog::backdrop { background: rgba(15,23,42,0.52); backdrop-filter: blur(2px); }
+    .event-details-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; background: #f8fafc; border-bottom: 1px solid var(--border); }
+    .event-details-header h2 { margin: 0; color: var(--primary); font-size: 1.1rem; }
+    .details-close { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: var(--white); color: #475569; font-size: 1.25rem; cursor: pointer; }
+    .event-details-content { max-height: calc(80vh - 72px); overflow-y: auto; padding: 20px; }
+    .event-details-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+    .event-details-list > div { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .event-details-list dt { margin-bottom: 4px; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+    .event-details-list dd { margin: 0; color: #1e293b; font-size: 0.88rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+    /* Botones de exportación */
+    .export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-export-excel {
+      background: #217346; color: white; border: none; border-radius: 6px;
+      padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-export-excel:hover { background: #195c39; color: white; }
+    .btn-export-pdf {
+      background: #b42332; color: white; border: none; border-radius: 6px;
+      padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-export-pdf:hover { background: #921c29; color: white; }
+    .btn-row-pdf {
+      padding: 6px 9px; border: 1px solid #b42332; border-radius: 6px;
+      background: white; color: #b42332; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; margin-left: 4px;
+    }
+    .btn-row-pdf:hover { background: #b42332; color: white; }
+
+    @media (max-width: 1080px) {
+      .evento-wrapper { grid-template-columns: 1fr; }
+      .ev-left { display: none; }
+      .ev-center { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 640px) {
+      .top-bar { padding: 12px 16px; gap: 8px; align-items: flex-start; }
+      .top-bar h1 { font-size: 1.05rem; }
+      .event-details-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div>
+      <h1>Reportar Evento de Riesgo Operacional</h1>
+      <div class="sub">Registro formal de eventos de riesgo operacional</div>
+    </div>
+    <a class="top-back" href="index.html" aria-label="Volver al panel de control">
+      <span aria-hidden="true">&larr;</span> Volver al Panel
+    </a>
+  </div>
+
+  <div class="evento-wrapper">
+    <aside class="ev-left">
+      <div>
+        <div class="ev-group-label">General</div>
+        <button type="button" class="ev-nav-btn active" data-sec="general">
+          <span>Información general</span>
+          <span class="check">✓</span>
+        </button>
+
+        <div class="ev-divider"></div>
+        <div class="ev-group-label">Clasificación y montos</div>
+        <button type="button" class="ev-nav-btn" data-sec="basilea">
+          <span>Basilea, contable y montos</span>
+          <span class="check">✓</span>
+        </button>
+
+        <div class="ev-divider"></div>
+        <div class="ev-group-label">Asociaciones</div>
+        <button type="button" class="ev-nav-btn" data-sec="riesgos"><span>Riesgos</span><span class="check">✓</span></button>
+        <button type="button" class="ev-nav-btn" data-sec="causas"><span>Causas y consecuencias</span><span class="check">✓</span></button>
+        <button type="button" class="ev-nav-btn" data-sec="controles"><span>Controles</span><span class="check">✓</span></button>
+        <button type="button" class="ev-nav-btn" data-sec="procesos"><span>Procesos</span><span class="check">✓</span></button>
+        <button type="button" class="ev-nav-btn" data-sec="planes"><span>Planes de acción</span><span class="check">✓</span></button>
+      
+        <div class="ev-divider"></div>
+        <div class="ev-group-label">Reporte</div>
+        <button type="button" class="ev-nav-btn" data-sec="eventos">
+          <span>Eventos</span>
+          <span class="check">✓</span>
+        </button>
+      </div>
+
+      <div class="ev-note">
+        NOTA: En algunas asociaciones es obligatorio completar los campos.
+      </div>
+    </aside>
+
+    <form id="formEvento" class="ev-center" novalidate>
+      <div class="ev-header">
+        <h2 id="mainTitle">Reportar evento</h2>
+      </div>
+
+      <div class="ev-section active" id="sec-general">
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Tipo de Registro <span class="req">*</span></label>
+            <select id="evTipoRegistro" class="ev-input">
+              <option value="Incidencia">Incidencia</option>
+              <option value="Sin incidencia">Sin incidencia</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label>Estatus <span class="req">*</span></label>
+            <select id="evEstatus" class="ev-input">
+              <option value="Abierto">Abierto</option>
+              <option value="En Ejecución">En Ejecución</option>
+              <option value="Informativo">Informativo</option>
+              <option value="Solucionado">Solucionado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>Nombre <span class="req">*</span></label>
+          <input type="text" id="evNombre" class="ev-input" placeholder="Escribe el nombre del evento">
+          <div class="err-msg" id="errNombre">Este campo es obligatorio</div>
+        </div>
+
+        <div class="field-block">
+          <label>¿Dónde ocurrió el evento? <span class="req">*</span></label>
+          <input type="text" id="evUbicacion" class="ev-input" placeholder="Ingresa la ubicación del evento">
+          <div class="err-msg" id="errUbicacion">Este campo es obligatorio</div>
+        </div>
+
+        <div class="field-block">
+          <label>Descripción <span class="req">*</span></label>
+          <div class="textarea-wrap">
+            <textarea id="evDescripcion" class="ev-input" rows="4" maxlength="4000" placeholder="Escribe 4.000 caracteres máximo"></textarea>
+            <span class="char-counter" id="charCount">0/4000</span>
+          </div>
+          <div class="err-msg" id="errDescripcion">Este campo es obligatorio</div>
+        </div>
+
+        <div class="sec-title">Inicio del evento</div>
+        <div class="sec-sub">Momento en el que se materializó el evento</div>
+        <div class="datetime-grid">
+          <div class="field-block">
+            <label>Fecha <span class="req">*</span></label>
+            <input type="date" id="evFechaInicio" class="ev-input">
+            <div class="err-msg" id="errFechaInicio">Fecha obligatoria</div>
+          </div>
+          <div class="field-block">
+            <label>Hora <span class="req">*</span></label>
+            <input type="time" id="evHoraInicio" class="ev-input">
+            <div class="err-msg" id="errHoraInicio">Hora obligatoria</div>
+          </div>
+        </div>
+
+        <div class="sec-title">Descubrimiento del evento</div>
+        <div class="sec-sub">Momento en el que se percató del evento</div>
+        <div class="datetime-grid">
+          <div class="field-block">
+            <label>Fecha <span class="req">*</span></label>
+            <input type="date" id="evFechaDesc" class="ev-input">
+            <div class="err-msg" id="errFechaDesc">Fecha obligatoria</div>
+          </div>
+          <div class="field-block">
+            <label>Hora <span class="req">*</span></label>
+            <input type="time" id="evHoraDesc" class="ev-input">
+            <div class="err-msg" id="errHoraDesc">Hora obligatoria</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-basilea">
+        <div class="sec-title">Basilea y cuenta contable</div>
+        <div class="sec-sub">Clasificación normativa y cuenta asociada al evento</div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Categoría de Basilea <span class="req">*</span></label>
+            <select id="evCatBasilea" class="ev-input">
+              <option value="">Seleccione...</option>
+              <option value="Personas">Personas</option>
+              <option value="Procesos">Procesos</option>
+              <option value="Sistema">Sistema</option>
+              <option value="Evento Externo">Evento Externo</option>
+            </select>
+            <div class="err-msg" id="errCatBasilea">Seleccione una categoría</div>
+          </div>
+
+          <div class="field-block">
+            <label>Subcategoría Basilea <span class="req">*</span></label>
+            <select id="evSubBasilea" class="ev-input">
+              <option value="">Seleccione...</option>
+              <option value="1. Fraude Interno">1. Fraude Interno</option>
+              <option value="2. Fraude Externo">2. Fraude Externo</option>
+              <option value="3. Prácticas de empleo, Salud y Seguridad en el Trabajo">3. Prácticas de empleo, Salud y Seguridad en el Trabajo</option>
+              <option value="4. Prácticas con Clientes, Productos y Negocio">4. Prácticas con Clientes, Productos y Negocio</option>
+              <option value="5. Daños en Activos Físicos">5. Daños en Activos Físicos</option>
+              <option value="6. Interrupción del Negocio y Fallos en los Sistemas">6. Interrupción del Negocio y Fallos en los Sistemas</option>
+              <option value="7. Ejecución, Entrega y Gestión de los Procesos">7. Ejecución, Entrega y Gestión de los Procesos</option>
+              <option value="8. Riesgo Legal">8. Riesgo Legal</option>
+              <option value="9. Riesgo de Reputación">9. Riesgo de Reputación</option>
+            </select>
+            <div class="err-msg" id="errSubBasilea">Seleccione una subcategoría</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="field-block">
+            <label>Cuenta Contable <span class="req">*</span></label>
+            <input type="text" id="evCuentaContable" class="ev-input" maxlength="5" placeholder="Ej. 00001" pattern="\d{5}">
+            <div class="err-msg" id="errCuenta">Ingrese una cuenta contable válida de 5 dígitos (ej. 00001)</div>
+          </div>
+        </div>
+
+        <div class="sec-title">Pérdidas y recuperaciones</div>
+        <div class="sec-sub">Registre los montos estimados asociados al evento</div>
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Monto estimado de pérdida ($)</label>
+            <input type="number" step="0.01" id="evPerdidaInput" class="ev-input" value="0">
+          </div>
+          <div class="field-block">
+            <label>Monto recuperado ($)</label>
+            <input type="number" step="0.01" id="evRecuperacionInput" class="ev-input" value="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-riesgos">
+        <div class="sec-title">Asociación a Riesgos</div>
+        <div class="sec-sub">Vinculación preliminar con riesgos existentes (opcional)</div>
+        <div class="field-block">
+          <label>Código o Nombre del Riesgo Relacionado</label>
+          <input type="text" id="evRiesgoAsoc" class="ev-input" placeholder="Ej. R-001 / Riesgo operacional">
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-causas">
+        <div class="sec-title">Causas y consecuencias</div>
+        <div class="field-block">
+          <label>Causa raíz preliminar</label>
+          <textarea id="evCausa" class="ev-input" rows="3" placeholder="Describe la causa principal identificada"></textarea>
+        </div>
+        <div class="field-block">
+          <label>Consecuencia inmediata</label>
+          <textarea id="evConsecuencia" class="ev-input" rows="3" placeholder="Impacto inmediato observado"></textarea>
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-controles">
+        <div class="sec-title">Controles involucrados</div>
+        <div class="field-block">
+          <label>¿Falló algún control existente?</label>
+          <select id="evControlFallo" class="ev-input">
+            <option value="No aplica">No aplica</option>
+            <option value="Sí falló">Sí falló</option>
+            <option value="No existía control">No existía control</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-procesos">
+        <div class="sec-title">Procesos afectados</div>
+        <div class="field-block">
+          <label>Proceso o área</label>
+          <input type="text" id="evProceso" class="ev-input" placeholder="Ej. Tesorería / Atención al cliente">
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-planes">
+        <div class="sec-title">Planes de acción inmediatos</div>
+        <div class="field-block">
+          <label>Acción contenida</label>
+          <textarea id="evPlan" class="ev-input" rows="3" placeholder="Describe la acción inmediata a tomar"></textarea>
+        </div>
+      </div>
+
+      <div class="ev-section" id="sec-eventos">
+        <div class="events-table-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+            <h3 style="margin:0;">Eventos Registrados</h3>
+            <div class="export-actions">
+              <button type="button" class="btn-export-excel" onclick="exportarExcelEventos()">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+              </button>
+              <button type="button" class="btn-export-pdf" onclick="exportarPDFEventos()">
+                <i class="bi bi-filetype-pdf"></i> Exportar PDF
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="limpiarEventos()">Vaciar lista</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="ev-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Tipo</th>
+                  <th>Basilea (Cat / Sub)</th>
+                  <th>Cuenta</th>
+                  <th>Estatus</th>
+                  <th>Criticidad</th>
+                  <th>Pérdida</th>
+                  <th>Recuperación</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEventos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <aside class="ev-right">
+      <div>
+        <div class="reporter-top">
+          <label class="lbl" for="evReportador">Usuario que reporta</label>
+          <select id="evReportador" name="reportador" form="formEvento" class="ev-input reporter-select">
+            <option value="">Seleccione un reportador</option>
+            <option value="Osme Franco">Osme Franco</option>
+            <option value="Claudia Landaez">Claudia Landaez</option>
+            <option value="Delbim Colina">Delbim Colina</option>
+          </select>
+        </div>
+
+        <div class="status-crit-grid">
+          <div>
+            <div class="meta-lbl">Estado</div>
+            <div class="meta-val" id="lblEstado">Abierto</div>
+          </div>
+          <div>
+            <div class="meta-lbl">Criticidad</div>
+            <select id="evCriticidad" class="crit-select">
+              <option value="Bajo">Bajo</option>
+              <option value="Medio">Medio</option>
+              <option value="Alto">Alto</option>
+              <option value="Muy Alto">Muy Alto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot active"></div>
+            <div class="tl-title">Se inició el evento</div>
+            <div class="tl-date" id="tlInicio">---</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-title">Descubrimiento del evento</div>
+            <div class="tl-date" id="tlDesc">---</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-title">Registro del evento</div>
+            <div class="tl-date" id="tlRegistro">---</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-title">El evento ha finalizado</div>
+            <div class="tl-date" id="tlFin">---</div>
+          </div>
+        </div>
+
+        <div class="meta-lbl">Asignado a:</div>
+        <div class="assigned-box" id="assignedBox">
+          <div class="avatar" id="assignedAvatar">—</div>
+          <select id="evAsignadoA" class="ev-input" style="padding:4px 8px; font-size:0.84rem; border:none; background:transparent; box-shadow:none;">
+            <option value="">Sin asignar</option>
+            <option value="Osme Franco">Osme Franco</option>
+            <option value="Claudia Landaez">Claudia Landaez</option>
+            <option value="Delbim Colina">Delbim Colina</option>
+          </select>
+        </div>
+
+        <div class="switch-row">
+          <span>¿Este es un evento?</span>
+          <select id="evEsEvento" class="mini-select">
+            <option value="Sí">Sí</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+
+        <div class="money-title">Pérdidas y Recuperaciones</div>
+
+        <div class="switch-row">
+          <span>¿Genera pérdida?</span>
+          <select id="evGeneraPerdida" class="mini-select">
+            <option value="Sí">Sí</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+
+        <div class="money-row">
+          <span>Pérdidas</span>
+          <span class="money-val" id="lblPerdida">$0.0</span>
+        </div>
+        <div class="money-row">
+          <span>Recuperaciones</span>
+          <span class="money-val" id="lblRecuperacion">$0.0</span>
+        </div>
+
+        <div class="ev-buttons">
+          <button type="button" class="btn-cancel" id="btnCancelarEvento">Cancelar</button>
+          <button type="button" class="btn-create" id="btnCrearEvento">Crear</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="eventDetailsDialog" class="event-details-dialog">
+    <div class="event-details-header">
+      <h2>Detalle del evento</h2>
+      <button type="button" class="details-close" id="btnCerrarDetalleEvento">&times;</button>
+    </div>
+    <div class="event-details-content">
+      <div class="d-flex justify-content-end gap-2 mb-3">
+        <button type="button" class="btn-export-excel" onclick="exportarDetalleActual('excel')">
+          <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+        </button>
+        <button type="button" class="btn-export-pdf" onclick="exportarDetalleActual('pdf')">
+          <i class="bi bi-filetype-pdf"></i> Exportar PDF
+        </button>
+      </div>
+      <dl class="event-details-list" id="eventDetailsList"></dl>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "eventos_riesgo_bis_v1";
+    let eventos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let eventoDetalleActual = null;
+
+    const relacionBasilea = {
+      "Personas": "3. Prácticas de empleo, Salud y Seguridad en el Trabajo",
+      "Procesos": "7. Ejecución, Entrega y Gestión de los Procesos",
+      "Sistema": "6. Interrupción del Negocio y Fallos en los Sistemas",
+      "Evento Externo": "2. Fraude Externo"
+    };
+
+    document.getElementById("evCatBasilea").addEventListener("change", function() {
+      const sugerida = relacionBasilea[this.value];
+      if (sugerida) document.getElementById("evSubBasilea").value = sugerida;
+    });
+
+    function activarSeccion(sec) {
+      document.querySelectorAll(".ev-nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".ev-section").forEach(s => s.classList.remove("active"));
+      const btn = document.querySelector(`.ev-nav-btn[data-sec="${sec}"]`);
+      if (btn) btn.classList.add("active");
+      const target = document.getElementById("sec-" + sec);
+      if (target) target.classList.add("active");
+      const wrapper = document.querySelector(".evento-wrapper");
+      const esEventos = sec === "eventos";
+      wrapper.classList.toggle("events-view", esEventos);
+      document.getElementById("mainTitle").textContent = esEventos ? "Eventos Registrados" : "Reportar evento";
+    }
+
+    document.querySelectorAll(".ev-nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => activarSeccion(btn.dataset.sec));
+    });
+
+    const descInput = document.getElementById("evDescripcion");
+    const charCount = document.getElementById("charCount");
+    descInput.addEventListener("input", () => {
+      charCount.textContent = `${descInput.value.length}/4000`;
+      if (descInput.value.trim() !== "") {
+        descInput.classList.remove("error");
+        document.getElementById("errDescripcion").classList.remove("show");
+      }
+    });
+
+    const cuentaInput = document.getElementById("evCuentaContable");
+    cuentaInput.addEventListener("input", () => {
+      cuentaInput.value = cuentaInput.value.replace(/\D/g, "").slice(0, 5);
+    });
+    cuentaInput.addEventListener("blur", () => {
+      if (cuentaInput.value.length > 0 && cuentaInput.value.length < 5) {
+        cuentaInput.value = cuentaInput.value.padStart(5, "0");
+      }
+    });
+
+    const critSelect = document.getElementById("evCriticidad");
+    function actualizarColorCriticidad() {
+      critSelect.className = "crit-select";
+      if (critSelect.value === "Medio") critSelect.classList.add("medio");
+      if (critSelect.value === "Alto") critSelect.classList.add("alto");
+      if (critSelect.value === "Muy Alto") critSelect.classList.add("muyalto");
+    }
+    critSelect.addEventListener("change", actualizarColorCriticidad);
+
+    const estatusSelect = document.getElementById("evEstatus");
+    const lblEstado = document.getElementById("lblEstado");
+    estatusSelect.addEventListener("change", () => {
+      lblEstado.textContent = estatusSelect.value;
+      document.getElementById("tlFin").textContent = estatusSelect.value === "Solucionado" ? new Date().toLocaleDateString() : "---";
+    });
+
+    const perdidaInput = document.getElementById("evPerdidaInput");
+    const recuperacionInput = document.getElementById("evRecuperacionInput");
+    const lblPerdida = document.getElementById("lblPerdida");
+    const lblRecuperacion = document.getElementById("lblRecuperacion");
+
+    function actualizarMontos() {
+      const p = parseFloat(perdidaInput.value) || 0;
+      const r = parseFloat(recuperacionInput.value) || 0;
+      lblPerdida.textContent = "$" + p.toFixed(1);
+      lblRecuperacion.textContent = "$" + r.toFixed(1);
+    }
+    perdidaInput.addEventListener("input", actualizarMontos);
+    recuperacionInput.addEventListener("input", actualizarMontos);
+
+    function actualizarTimeline() {
+      const fIni = document.getElementById("evFechaInicio").value;
+      const hIni = document.getElementById("evHoraInicio").value;
+      const fDesc = document.getElementById("evFechaDesc").value;
+      const hDesc = document.getElementById("evHoraDesc").value;
+      document.getElementById("tlInicio").textContent = (fIni || "---") + (hIni ? " " + hIni : "");
+      document.getElementById("tlDesc").textContent = (fDesc || "---") + (hDesc ? " " + hDesc : "");
+    }
+    ["evFechaInicio","evHoraInicio","evFechaDesc","evHoraDesc"].forEach(id => {
+      document.getElementById(id).addEventListener("change", actualizarTimeline);
+    });
+
+    const evAsignadoA = document.getElementById("evAsignadoA");
+    evAsignadoA.addEventListener("change", () => {
+      const val = evAsignadoA.value;
+      const box = document.getElementById("assignedBox");
+      const av = document.getElementById("assignedAvatar");
+      if (val) {
+        box.classList.add("asignado");
+        av.textContent = val.charAt(0).toUpperCase();
+      } else {
+        box.classList.remove("asignado");
+        av.textContent = "—";
+      }
+    });
+
+    document.getElementById("btnCrearEvento").addEventListener("click", () => {
+      let valido = true;
+      let primeraSeccionError = null;
+      const camposReq = [
+        { id: "evNombre", err: "errNombre", sec: "general" },
+        { id: "evUbicacion", err: "errUbicacion", sec: "general" },
+        { id: "evDescripcion", err: "errDescripcion", sec: "general" },
+        { id: "evFechaInicio", err: "errFechaInicio", sec: "general" },
+        { id: "evHoraInicio", err: "errHoraInicio", sec: "general" },
+        { id: "evFechaDesc", err: "errFechaDesc", sec: "general" },
+        { id: "evHoraDesc", err: "errHoraDesc", sec: "general" },
+        { id: "evCatBasilea", err: "errCatBasilea", sec: "basilea" },
+        { id: "evSubBasilea", err: "errSubBasilea", sec: "basilea" },
+        { id: "evCuentaContable", err: "errCuenta", sec: "basilea" }
+      ];
+
+      camposReq.forEach(c => {
+        const el = document.getElementById(c.id);
+        const errEl = document.getElementById(c.err);
+        const invalido = !el.value.trim() || (c.id === "evCuentaContable" && !/^\d{5}$/.test(el.value.trim()));
+        if (invalido) {
+          el.classList.add("error");
+          errEl.classList.add("show");
+          valido = false;
+          if (!primeraSeccionError) primeraSeccionError = c.sec;
+        } else {
+          el.classList.remove("error");
+          errEl.classList.remove("show");
+        }
+      });
+
+      if (!valido) {
+        activarSeccion(primeraSeccionError);
+        return;
+      }
+
+      const tipoReg = document.getElementById("evTipoRegistro").value;
+      let perdidaVal = parseFloat(perdidaInput.value) || 0;
+      if (tipoReg === "Sin incidencia") {
+        perdidaVal = 0;
+        perdidaInput.value = 0;
+        actualizarMontos();
+      }
+
+      const nuevoEvento = {
+        id: "EV-" + Date.now().toString().slice(-4),
+        tipoRegistro: tipoReg,
+        estatus: estatusSelect.value,
+        reportador: document.getElementById("evReportador").value || "No informado",
+        asignadoA: evAsignadoA.value || "Sin asignar",
+        nombre: document.getElementById("evNombre").value.trim(),
+        ubicacion: document.getElementById("evUbicacion").value.trim(),
+        descripcion: document.getElementById("evDescripcion").value.trim(),
+        fechaInicio: document.getElementById("evFechaInicio").value,
+        horaInicio: document.getElementById("evHoraInicio").value,
+        fechaDesc: document.getElementById("evFechaDesc").value,
+        horaDesc: document.getElementById("evHoraDesc").value,
+        catBasilea: document.getElementById("evCatBasilea").value,
+        subBasilea: document.getElementById("evSubBasilea").value,
+        cuentaContable: document.getElementById("evCuentaContable").value.trim(),
+        criticidad: critSelect.value,
+        perdida: perdidaVal,
+        recuperacion: parseFloat(recuperacionInput.value) || 0,
+        causa: document.getElementById("evCausa").value.trim(),
+        consecuencia: document.getElementById("evConsecuencia").value.trim(),
+        controlFallo: document.getElementById("evControlFallo").value,
+        plan: document.getElementById("evPlan").value.trim(),
+        esEvento: document.getElementById("evEsEvento").value,
+        generaPerdida: document.getElementById("evGeneraPerdida").value,
+        riesgoAsoc: document.getElementById("evRiesgoAsoc").value.trim(),
+        proceso: document.getElementById("evProceso").value.trim(),
+        fechaRegistro: new Date().toISOString()
+      };
+
+      eventos.push(nuevoEvento);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(eventos));
+      renderTablaEventos();
+      resetFormularioEvento();
+      activarSeccion("eventos");
+    });
+
+    function resetFormularioEvento() {
+      document.getElementById("formEvento").reset();
+      charCount.textContent = "0/4000";
+      actualizarMontos();
+      actualizarTimeline();
+      actualizarColorCriticidad();
+      lblEstado.textContent = "Abierto";
+      document.getElementById("tlFin").textContent = "---";
+      if (evAsignadoA) {
+        evAsignadoA.value = "";
+        document.getElementById("assignedBox").classList.remove("asignado");
+        document.getElementById("assignedAvatar").textContent = "—";
+      }
+      document.querySelectorAll(".ev-input").forEach(i => i.classList.remove("error"));
+      document.querySelectorAll(".err-msg").forEach(e => e.classList.remove("show"));
+      activarSeccion("general");
+    }
+
+    document.getElementById("btnCancelarEvento").addEventListener("click", resetFormularioEvento);
+
+    function renderTablaEventos() {
+      const tbody = document.getElementById("tbodyEventos");
+      if (eventos.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#94a3b8;">No hay eventos registrados aún.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = eventos.map((ev, index) => {
+        const colorEst = ev.estatus === "Solucionado" ? "#d1fae5" : ev.estatus === "Abierto" ? "#fee2e2" : ev.estatus === "En Ejecución" ? "#fef3c7" : "#e0f2fe";
+        const txtEst = ev.estatus === "Solucionado" ? "#065f46" : ev.estatus === "Abierto" ? "#991b1b" : ev.estatus === "En Ejecución" ? "#92400e" : "#075985";
+        const colorCrit = ev.criticidad === "Bajo" ? "#dcfce7;color:#166534" : ev.criticidad === "Medio" ? "#fef3c7;color:#92400e" : ev.criticidad === "Alto" ? "#fee2e2;color:#991b1b" : "#991b1b;color:#fff";
+        return `
+          <tr>
+            <td><strong>${ev.nombre}</strong></td>
+            <td>${ev.tipoRegistro}</td>
+            <td><small><b>${ev.catBasilea}</b><br>${ev.subBasilea}</small></td>
+            <td><code>${ev.cuentaContable}</code></td>
+            <td><span class="pill" style="background:${colorEst}; color:${txtEst};">${ev.estatus}</span></td>
+            <td><span class="pill" style="background:${colorCrit};">${ev.criticidad}</span></td>
+            <td>$${Number(ev.perdida).toFixed(1)}</td>
+            <td>$${Number(ev.recuperacion).toFixed(1)}</td>
+            <td>
+              <button type="button" class="btn-details" data-event-index="${index}">Ver detalle</button>
+              <button type="button" class="btn-row-pdf" title="Exportar este evento a PDF" onclick="exportarPDFEventoIndividual(${index})">
+                <i class="bi bi-filetype-pdf"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function mostrarDetalleEvento(evento) {
+      eventoDetalleActual = evento;
+      const detalles = [
+        ["Identificador", evento.id],
+        ["Nombre", evento.nombre],
+        ["Reportador", evento.reportador],
+        ["Asignado a", evento.asignadoA],
+        ["Tipo de registro", evento.tipoRegistro],
+        ["Estatus", evento.estatus],
+        ["Ubicación", evento.ubicacion],
+        ["Descripción", evento.descripcion],
+        ["Fecha de inicio", evento.fechaInicio],
+        ["Hora de inicio", evento.horaInicio],
+        ["Fecha de descubrimiento", evento.fechaDesc],
+        ["Hora de descubrimiento", evento.horaDesc],
+        ["Categoría Basilea", evento.catBasilea],
+        ["Subcategoría Basilea", evento.subBasilea],
+        ["Cuenta contable", evento.cuentaContable],
+        ["Criticidad", evento.criticidad],
+        ["Pérdida estimada", `$${(Number(evento.perdida) || 0).toFixed(2)}`],
+        ["Monto recuperado", `$${(Number(evento.recuperacion) || 0).toFixed(2)}`],
+        ["Causa raíz", evento.causa],
+        ["Consecuencia", evento.consecuencia],
+        ["Control involucrado", evento.controlFallo],
+        ["Plan de acción", evento.plan],
+        ["Riesgo relacionado", evento.riesgoAsoc],
+        ["Proceso o área", evento.proceso],
+        ["¿Es un evento?", evento.esEvento],
+        ["¿Genera pérdida?", evento.generaPerdida]
+      ];
+      const lista = document.getElementById("eventDetailsList");
+      lista.replaceChildren();
+      detalles.forEach(([etiqueta, valor]) => {
+        const item = document.createElement("div");
+        const termino = document.createElement("dt");
+        const descripcion = document.createElement("dd");
+        termino.textContent = etiqueta;
+        descripcion.textContent = valor === undefined || valor === null || valor === "" ? "No informado" : String(valor);
+        item.append(termino, descripcion);
+        lista.appendChild(item);
+      });
+      document.getElementById("eventDetailsDialog").showModal();
+    }
+
+    document.getElementById("tbodyEventos").addEventListener("click", event => {
+      const boton = event.target.closest(".btn-details");
+      if (!boton) return;
+      const evento = eventos[Number(boton.dataset.eventIndex)];
+      if (evento) mostrarDetalleEvento(evento);
+    });
+
+    document.getElementById("btnCerrarDetalleEvento").addEventListener("click", () => {
+      document.getElementById("eventDetailsDialog").close();
+    });
+
+    window.limpiarEventos = function() {
+      if (confirm("¿Deseas borrar todos los eventos registrados?")) {
+        eventos = [];
+        localStorage.removeItem(STORAGE_KEY);
+        renderTablaEventos();
+      }
+    };
+
+    // =========================================
+    // EXPORTACIÓN A EXCEL (.csv UTF-8)
+    // =========================================
+    function descargarCSV(filename, filas) {
+      const csv = filas.map(f => f.map(cel => `"${String(cel ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.exportarExcelEventos = function() {
+      if (eventos.length === 0) {
+        alert("No hay eventos registrados para exportar.");
+        return;
+      }
+      const cabeceras = [
+        "ID","Tipo de Registro","Estatus","Reportador","Asignado a","Nombre","Ubicación","Descripción",
+        "Fecha Inicio","Hora Inicio","Fecha Descubrimiento","Hora Descubrimiento",
+        "Categoría Basilea","Subcategoría Basilea","Cuenta Contable","Criticidad",
+        "Pérdida","Recuperación","Causa","Consecuencia","Control Falló","Plan de Acción",
+        "¿Es Evento?","¿Genera Pérdida?","Riesgo Asociado","Proceso"
+      ];
+      const filas = [cabeceras, ...eventos.map(ev => [
+        ev.id, ev.tipoRegistro, ev.estatus, ev.reportador, ev.asignadoA, ev.nombre, ev.ubicacion, ev.descripcion,
+        ev.fechaInicio, ev.horaInicio, ev.fechaDesc, ev.horaDesc,
+        ev.catBasilea, ev.subBasilea, ev.cuentaContable, ev.criticidad,
+        ev.perdida, ev.recuperacion, ev.causa, ev.consecuencia, ev.controlFallo, ev.plan,
+        ev.esEvento, ev.generaPerdida, ev.riesgoAsoc, ev.proceso
+      ])];
+      descargarCSV("Eventos_Riesgo_Operacional.csv", filas);
+    };
+
+    window.exportarExcelEventoIndividual = function(index) {
+      const ev = eventos[index];
+      if (!ev) return;
+      const filas = [
+        ["Campo", "Valor"],
+        ["ID", ev.id], ["Tipo de Registro", ev.tipoRegistro], ["Estatus", ev.estatus],
+        ["Reportador", ev.reportador], ["Asignado a", ev.asignadoA], ["Nombre", ev.nombre],
+        ["Ubicación", ev.ubicacion], ["Descripción", ev.descripcion],
+        ["Fecha Inicio", ev.fechaInicio], ["Hora Inicio", ev.horaInicio],
+        ["Fecha Descubrimiento", ev.fechaDesc], ["Hora Descubrimiento", ev.horaDesc],
+        ["Categoría Basilea", ev.catBasilea], ["Subcategoría Basilea", ev.subBasilea],
+        ["Cuenta Contable", ev.cuentaContable], ["Criticidad", ev.criticidad],
+        ["Pérdida estimada", ev.perdida], ["Recuperación", ev.recuperacion],
+        ["Causa", ev.causa], ["Consecuencia", ev.consecuencia],
+        ["Control Falló", ev.controlFallo], ["Plan de Acción", ev.plan],
+        ["¿Es Evento?", ev.esEvento], ["¿Genera Pérdida?", ev.generaPerdida],
+        ["Riesgo Asociado", ev.riesgoAsoc], ["Proceso", ev.proceso]
+      ];
+      descargarCSV(`Evento_${ev.id}.csv`, filas);
+    };
+
+    // =========================================
+    // EXPORTACIÓN A PDF
+    // =========================================
+    window.exportarPDFEventos = function() {
+      if (eventos.length === 0) {
+        alert("No hay eventos registrados para exportar.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      doc.setFillColor(30, 58, 95);
+      doc.rect(0, 0, 297, 18, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("Eventos de Riesgo Operacional (BIS)", 14, 11);
+
+      doc.setTextColor(80, 80, 80);
+      doc.setFontSize(9);
+      doc.text("Generado: " + new Date().toLocaleString("es-VE"), 14, 24);
+
+      const body = eventos.map(ev => [
+        ev.id,
+        ev.nombre,
+        ev.tipoRegistro,
+        `${ev.catBasilea} / ${ev.subBasilea}`,
+        ev.cuentaContable,
+        ev.estatus,
+        ev.criticidad,
+        `$${Number(ev.perdida).toFixed(2)}`,
+        `$${Number(ev.recuperacion).toFixed(2)}`,
+        ev.asignadoA
+      ]);
+
+      doc.autoTable({
+        startY: 28,
+        head: [["ID","Nombre","Tipo","Basilea","Cuenta","Estatus","Criticidad","Pérdida","Recuperación","Asignado"]],
+        body,
+        styles: { fontSize: 7.5, cellPadding: 2 },
+        headStyles: { fillColor: [30,58,95], textColor: 255, fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+          0: { cellWidth: 14 },
+          1: { cellWidth: 42 },
+          2: { cellWidth: 18 },
+          3: { cellWidth: 38 },
+          4: { cellWidth: 16 },
+          5: { cellWidth: 20 },
+          6: { cellWidth: 18 },
+          7: { cellWidth: 20 },
+          8: { cellWidth: 22 },
+          9: { cellWidth: 28 }
+        }
+      });
+
+      doc.save("Eventos_Riesgo_Operacional.pdf");
+    };
+
+    window.exportarPDFEventoIndividual = function(index) {
+      const ev = eventos[index];
+      if (!ev) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      // Encabezado
+      doc.setFillColor(30, 58, 95);
+      doc.rect(0, 0, 210, 20, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("Ficha de Evento de Riesgo Operacional", 14, 12);
+
+      // Meta
+      doc.setTextColor(80, 80, 80);
+      doc.setFontSize(9);
+      doc.text(`ID: ${ev.id}  |  Generado: ${new Date().toLocaleString("es-VE")}`, 14, 27);
+
+      const filas = [
+        ["Nombre del evento", ev.nombre],
+        ["Tipo de registro", ev.tipoRegistro],
+        ["Estatus", ev.estatus],
+        ["Criticidad", ev.criticidad],
+        ["Reportador", ev.reportador],
+        ["Asignado a", ev.asignadoA],
+        ["Ubicación", ev.ubicacion],
+        ["Fecha de inicio", `${ev.fechaInicio} ${ev.horaInicio}`],
+        ["Fecha de descubrimiento", `${ev.fechaDesc} ${ev.horaDesc}`],
+        ["Categoría Basilea", ev.catBasilea],
+        ["Subcategoría Basilea", ev.subBasilea],
+        ["Cuenta contable", ev.cuentaContable],
+        ["Pérdida estimada", `$${Number(ev.perdida).toFixed(2)}`],
+        ["Recuperación", `$${Number(ev.recuperacion).toFixed(2)}`],
+        ["Causa raíz", ev.causa || "No informado"],
+        ["Consecuencia", ev.consecuencia || "No informado"],
+        ["Control involucrado", ev.controlFallo || "No informado"],
+        ["Plan de acción", ev.plan || "No informado"],
+        ["Proceso o área", ev.proceso || "No informado"],
+        ["Riesgo asociado", ev.riesgoAsoc || "No informado"],
+        ["¿Es un evento?", ev.esEvento],
+        ["¿Genera pérdida?", ev.generaPerdida],
+        ["Descripción", ev.descripcion || "No informado"]
+      ];
+
+      doc.autoTable({
+        startY: 33,
+        head: [["Campo", "Valor"]],
+        body: filas,
+        styles: { fontSize: 9, cellPadding: 3, valign: "top" },
+        headStyles: { fillColor: [30,58,95], textColor: 255 },
+        columnStyles: {
+          0: { cellWidth: 55, fontStyle: "bold", textColor: [30, 58, 95] },
+          1: { cellWidth: 128 }
+        }
+      });
+
+      doc.save(`Evento_${ev.id}.pdf`);
+    };
+
+    window.exportarDetalleActual = function(formato) {
+      if (!eventoDetalleActual) return;
+      const idx = eventos.findIndex(e => e.id === eventoDetalleActual.id);
+      if (idx === -1) return;
+      if (formato === "excel") exportarExcelEventoIndividual(idx);
+      else exportarPDFEventoIndividual(idx);
+    };
+
+    renderTablaEventos();
+    actualizarMontos();
+    actualizarColorCriticidad();
+  </script>
+</body>
+</html>

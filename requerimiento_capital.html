@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Requerimiento de Capital - Modelos Basilea</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Iconos Bootstrap -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2e5077;
+      --green: #2f855a;
+      --green-soft: #e6f4ea;
+      --bg-body: #f4f6f9;
+      --border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --white: #ffffff;
+      --amber-bg: #ffd65c;
+      --amber-border: #e2ad2c;
+      --red-alert: #dc2626;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); margin: 0; }
+
+    .top-header {
+      background: rgb(41, 54, 97); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 1040;
+    }
+    .top-header h1 { font-size: 1.35rem; font-weight: 700; color: #f2f2f3; margin: 0; }
+    .top-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: white; color: var(--primary); font-size: 0.85rem; font-weight: 600; text-decoration: none;
+    }
+    .top-back:hover { background: #f1f5f9; color: var(--primary); }
+
+    .main-tabs { display: flex; gap: 24px; padding: 0 28px; background: white; border-bottom: 1px solid var(--border); justify-content: center; }
+    .main-tab { background: none; border: none; padding: 13px 4px; font-size: 0.9rem; font-weight: 600; color: #64748b; border-bottom: 3px solid transparent; cursor: pointer; }
+    .main-tab:hover { color: #0f172a; }
+    .main-tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+    .container-main { max-width: 1400px; margin: 22px auto; padding: 0 20px 60px; }
+
+    /* Tarjetas modelos */
+    .model-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    .model-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+    .model-icon { font-size: 1.8rem; color: #94a3b8; }
+    .model-title { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0; }
+    .model-desc { font-size: 0.86rem; color: var(--text-muted); margin: 2px 0 0; }
+
+    .model-body { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; gap: 16px; flex-wrap: wrap; }
+    .formula-block .lbl { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+    .formula-block .frm { font-size: 1.05rem; font-weight: 700; color: #0f172a; font-family: monospace; }
+
+    .model-actions { display: flex; gap: 10px; }
+    .btn-outline-model { background: white; border: 1.5px solid #334155; color: #334155; border-radius: 20px; padding: 8px 24px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+    .btn-outline-model:hover { background: #f1f5f9; }
+    .btn-execute { background: #cbd5e1; border: none; color: white; border-radius: 20px; padding: 8px 26px; font-size: 0.86rem; font-weight: 600; cursor: not-allowed; }
+    .btn-execute.ready { background: var(--green); cursor: pointer; }
+    .btn-execute.ready:hover { background: #226644; }
+
+    .warn-box { background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 10px; padding: 14px 16px; margin-top: 14px; display: flex; gap: 12px; align-items: flex-start; }
+    .warn-box i { font-size: 1.3rem; color: #78350f; }
+    .warn-box .w-title { font-weight: 700; font-size: 0.9rem; color: #451a03; }
+    .warn-box .w-sub { font-size: 0.82rem; color: #78350f; }
+
+    .info-box { background: #e6f4ea; border: 1px solid #b7e1c4; border-radius: 10px; padding: 12px 14px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; }
+    .info-box i { color: #2f855a; font-size: 1.1rem; margin-top: 1px; }
+    .info-box .txt { font-size: 0.82rem; color: #166534; line-height: 1.35; }
+
+    /* Config panel */
+    .config-panel { background: white; border-radius: 14px; border: 1px solid var(--border); max-width: 780px; margin: 0 auto; padding: 26px 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .config-panel h2 { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin: 0; }
+    .config-panel .sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; }
+    .config-section-label { font-size: 0.72rem; color: #2f855a; text-transform: uppercase; font-weight: 700; letter-spacing: 0.7px; margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .config-field { margin-bottom: 14px; }
+    .config-field label { font-size: 0.85rem; font-weight: 600; color: #1e293b; display: block; margin-bottom: 4px; }
+    .config-field .hint { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+    .config-field select, .config-field input[type="number"], .config-field input[type="text"] {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.9rem; background: #f1f5f9;
+    }
+    .config-field select:focus, .config-field input:focus { border-color: var(--green); background: white; outline: none; }
+
+    .switch-wrap { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 10px; }
+    .switch-wrap .info-lbl { font-weight: 600; font-size: 0.86rem; color: #0f172a; }
+    .switch-wrap .info-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    .switch input:checked + .slider { background-color: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    .badge-active { background: var(--green); color: white; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-left: 6px; }
+
+    /* Multiselect */
+    .multiselect-wrap { position: relative; }
+    .multiselect-box {
+      width: 100%; padding: 10px 34px 10px 12px;
+      border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.86rem;
+      background: #f1f5f9; color: #334155; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .multiselect-box.open { border-color: var(--green); background: white; }
+    .multiselect-box .arrow { font-size: 0.75rem; color: #475569; transition: transform 0.2s; }
+    .multiselect-box.open .arrow { transform: rotate(180deg); }
+    .multiselect-menu {
+      display: none; position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0;
+      background: white; border: 1px solid #cbd5e1; border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1); padding: 6px 0; max-height: 220px; overflow-y: auto;
+    }
+    .multiselect-menu.open { display: block; }
+    .multiselect-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; font-size: 0.84rem; color: #334155; cursor: pointer;
+    }
+    .multiselect-item:hover { background: #f1f5f9; }
+    .multiselect-item.checked { background: #e6f4ea; color: #166534; font-weight: 600; }
+    .multiselect-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+
+    /* Tramos SMA */
+    .tramos-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 10px; }
+    .tramos-table th { background: #f8fafc; padding: 6px 8px; text-align: left; border-bottom: 2px solid var(--border); color: var(--primary); }
+    .tramos-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+    .tramos-table input { width: 100%; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.8rem; }
+    .btn-add-tramo { background: white; border: 1.5px solid var(--green); color: var(--green); border-radius: 20px; padding: 6px 18px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+    .btn-add-tramo:hover { background: var(--green-soft); }
+    .btn-del-tramo { background: none; border: none; color: var(--red-alert); cursor: pointer; font-size: 1rem; }
+
+    .alert-red { background: var(--red-alert); color: white; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin: 8px 0; display: flex; align-items: center; gap: 8px; }
+
+    /* TSA */
+    .tsa-lines-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-bottom: 14px; }
+    .tsa-lines-table th { padding: 8px 10px; text-align: left; font-size: 0.8rem; color: #334155; border-bottom: 1.5px solid var(--green); font-weight: 700; }
+    .tsa-lines-table td { padding: 6px 4px; vertical-align: middle; }
+    .tsa-row-bg { background: #f1f5f9; border-radius: 8px; }
+    .tsa-color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; flex-shrink: 0; }
+    .tsa-name-input, .tsa-beta-input {
+      width: 100%; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px;
+      font-size: 0.86rem; background: white; outline: none;
+    }
+    .tsa-name-input:focus, .tsa-beta-input:focus { border-color: var(--green); }
+    .tsa-beta-wrap { display: flex; align-items: center; gap: 4px; }
+    .tsa-beta-suffix { font-size: 0.8rem; color: #64748b; font-weight: 600; }
+    .btn-del-line { width: 30px; height: 30px; border-radius: 6px; border: none; background: #fee2e2; color: #dc2626; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-del-line:hover { background: #fecaca; }
+    .btn-add-line { width: 30px; height: 30px; border-radius: 6px; border: none; background: #dcfce7; color: #166534; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-add-line:hover { background: #bbf7d0; }
+
+    .config-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .btn-cancel { background: none; border: none; font-weight: 600; color: #475569; padding: 8px 14px; cursor: pointer; }
+    .btn-save { background: var(--green); color: white; border: none; border-radius: 22px; padding: 9px 28px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    .btn-save:hover { background: #226644; }
+
+    /* Movimientos */
+    .mov-card { background: white; border-radius: 14px; border: 1px solid var(--border); max-width: 720px; margin: 0 auto; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .mov-header { background: var(--green); color: white; padding: 16px 24px; font-size: 1.15rem; font-weight: 700; }
+    .mov-body { padding: 24px 28px; }
+    .mov-field { margin-bottom: 16px; }
+    .mov-field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .req { color: #dc2626; }
+    .mov-input { width: 100%; padding: 10px 13px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; background: white; outline: none; }
+    .mov-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,95,0.1); }
+    .mov-input.error { border-color: #dc2626; background: #fffafa; }
+    .err-msg { color: #dc2626; font-size: 0.78rem; margin-top: 4px; display: none; }
+    .err-msg.show { display: block; }
+    .mov-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .mov-hint { font-size: 0.76rem; color: #2f855a; margin-top: 4px; font-weight: 500; }
+    .mov-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 14px 28px; border-top: 1px solid var(--border); }
+    .mov-list-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .mov-list-table th { background: #f8fafc; padding: 9px 10px; text-align: left; color: var(--primary); border-bottom: 2px solid var(--border); }
+    .mov-list-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+
+    /* Reportes */
+    .report-section { background: white; border-radius: 14px; border: 1px solid var(--border); padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+    .report-title { font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 14px; border-left: 4px solid var(--primary); padding-left: 10px; }
+
+    /* =====================================================
+       NUEVA BASE DE CÁLCULO BIA (UX PROFESIONAL)
+       ===================================================== */
+    .base-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      margin-bottom: 16px; padding: 12px 14px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    .base-toolbar .tb-label {
+      font-size: 0.78rem; font-weight: 700; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .year-pill {
+      padding: 7px 16px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+      background: white; color: #334155; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .year-pill:hover { border-color: var(--primary); }
+    .year-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .year-pill .tag {
+      font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+      background: rgba(255,255,255,0.2);
+    }
+    .year-pill:not(.active) .tag { background: #e2e8f0; color: #475569; }
+
+    .data-source-chip {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .data-source-chip.api { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .data-source-chip.local { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .data-source-chip.loading { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+
+    .btn-sync-api {
+      background: white; border: 1.5px solid var(--primary); color: var(--primary);
+      border-radius: 999px; padding: 6px 14px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sync-api:hover { background: #eef4fb; }
+
+    /* Tabla resumen anual (compacta, sin scroll horizontal) */
+    table.summary-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    table.summary-table th {
+      background: #0f4c5c; color: white; padding: 10px 12px; font-size: 0.76rem;
+      text-transform: uppercase; letter-spacing: 0.03em; text-align: right;
+    }
+    table.summary-table th.left { text-align: left; }
+    table.summary-table td {
+      padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    table.summary-table td.left { text-align: left; font-weight: 600; color: #334155; }
+    table.summary-table td.code-cell { text-align: center; font-weight: 700; background: #f8fafc; width: 60px; color: var(--primary); }
+    table.summary-table tr.section-row td {
+      background: #e0f2fe; color: #0c4a6e; font-weight: 800; font-size: 0.78rem;
+      text-transform: uppercase; letter-spacing: 0.04em; text-align: left;
+      padding: 8px 12px;
+    }
+    table.summary-table tr.section-row.egresos td { background: #ffe4e6; color: #881337; }
+    table.summary-table tr.total-row td {
+      background: #fff3cd; color: #78350f; font-weight: 800; font-size: 0.9rem;
+      border-top: 2px solid #f59e0b;
+    }
+    table.summary-table tr:hover:not(.section-row):not(.total-row) { background: #f8fafc; }
+
+    /* Tabla detalle mensual de un año */
+    table.monthly-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    table.monthly-table th {
+      background: #1e3a5f; color: white; padding: 8px 6px; font-size: 0.7rem;
+      text-align: center; font-weight: 700; position: sticky; top: 0;
+    }
+    table.monthly-table th.left { text-align: left; padding-left: 12px; }
+    table.monthly-table td {
+      padding: 4px 5px; border: 1px solid #e2e8f0; text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    table.monthly-table td.left { text-align: left; font-weight: 600; padding-left: 12px; }
+    table.monthly-table td.code-cell { text-align: center; font-weight: 700; background: #f8fafc; color: var(--primary); }
+    table.monthly-table td input {
+      width: 100%; border: 1px solid transparent; background: transparent;
+      text-align: right; font-weight: 600; font-size: 0.76rem; padding: 3px 4px;
+      border-radius: 4px;
+    }
+    table.monthly-table td input:focus {
+      border-color: var(--primary); background: #eef4fb; outline: none;
+    }
+    table.monthly-table td.total-cell {
+      background: #f1f5f9; font-weight: 800; color: var(--primary);
+    }
+    table.monthly-table tr.section-row td {
+      background: #e0f2fe; color: #0c4a6e; font-weight: 800; font-size: 0.74rem;
+      text-transform: uppercase; text-align: left; padding: 7px 12px;
+    }
+    table.monthly-table tr.section-row.egresos td { background: #ffe4e6; color: #881337; }
+    table.monthly-table tr.total-row td {
+      background: #fff3cd; color: #78350f; font-weight: 800;
+      border-top: 2px solid #f59e0b;
+    }
+
+    .monthly-wrapper {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: white;
+    }
+    .monthly-header {
+      padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .monthly-header h4 {
+      font-size: 0.92rem; font-weight: 700; color: var(--primary); margin: 0;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .monthly-header .hint-edit {
+      font-size: 0.74rem; color: var(--text-muted);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .monthly-scroll { overflow-x: auto; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi { background: white; border-radius: 12px; padding: 18px 20px; border: 1px solid var(--border); border-left: 4px solid var(--primary); }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 3px; }
+    .kpi.green { border-left-color: var(--green); }
+    .kpi.green .kpi-value { color: #166534; }
+    .kpi.amber { border-left-color: #f59e0b; }
+    .kpi.amber .kpi-value { color: #92400e; }
+
+    table.tsa-report { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
+    table.tsa-report th { background: var(--primary); color: white; padding: 8px 10px; text-align: right; }
+    table.tsa-report th.left { text-align: left; }
+    table.tsa-report td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+    table.tsa-report td.left { text-align: left; font-weight: 600; }
+    table.tsa-report tr.total td { background: #e0f2fe; font-weight: 800; color: #0f172a; }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    @media (max-width: 768px) {
+      .main-tabs { gap: 12px; overflow-x: auto; justify-content: flex-start; }
+      .mov-row-2 { grid-template-columns: 1fr; }
+      .data-source-chip { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <h1>Requerimiento de capital</h1>
+    <a class="top-back" href="index.html">
+      <i class="bi bi-arrow-left"></i> Volver al Panel
+    </a>
+  </header>
+
+  <nav class="main-tabs">
+     <button class="main-tab active" id="tabConfiguracion" onclick="mostrarVista('configuracion')">Configuración</button>
+     <button class="main-tab" id="tabMovimientos" onclick="mostrarVista('movimientos')">Movimientos contables</button>
+     <button class="main-tab" id="tabReportes" onclick="mostrarVista('reportes')">Reportes</button>
+  </nav>
+
+  <main class="container-main">
+
+    <!-- VISTA CONFIGURACIÓN: 3 MODELOS -->
+    <section id="vistaConfiguracion" class="view-section active">
+      <div class="model-card" id="cardSMA">
+        <div class="model-header">
+          <i class="bi bi-bank2 model-icon"></i>
+          <div>
+            <h3 class="model-title">Modelo SMA</h3>
+            <p class="model-desc">Calcula el requerimiento de capital por riesgo operacional.</p>
+          </div>
+        </div>
+        <div class="model-body">
+          <div class="formula-block">
+            <div class="lbl">Fórmula</div>
+            <div class="frm">ORC = BIC × ILM</div>
+          </div>
+          <div class="model-actions">
+            <button class="btn-outline-model" onclick="mostrarVista('configuracionSMA')">Configuración</button>
+            <button class="btn-execute" id="btnEjecutarSMA" disabled>Ejecutar</button>
+          </div>
+        </div>
+        <div class="warn-box" id="warnSMA">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>
+            <div class="w-title">Configuraciones adicionales</div>
+            <div class="w-sub">Faltan ajustes para ejecutar el modelo. Dirígete a Configuración para completarlos.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-card">
+        <div class="model-header">
+          <i class="bi bi-cash-stack model-icon"></i>
+          <div>
+            <h3 class="model-title">Modelo BIA</h3>
+            <p class="model-desc">Calcula el requerimiento de capital según el ingreso bruto como base.</p>
+          </div>
+        </div>
+        <div class="model-body">
+          <div class="formula-block">
+            <div class="lbl">Fórmula</div>
+            <div class="frm">ORC = 15% × GĪ</div>
+          </div>
+          <div class="model-actions">
+            <button class="btn-outline-model" onclick="mostrarVista('configuracionBIA')">Configuración</button>
+            <button class="btn-execute ready" onclick="ejecutarModeloBIA()">Ejecutar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-card" id="cardTSA">
+        <div class="model-header">
+          <i class="bi bi-diagram-3 model-icon"></i>
+          <div>
+            <h3 class="model-title">Modelo TSA</h3>
+            <p class="model-desc">Divide las líneas de negocio para calcular el capital.</p>
+          </div>
+        </div>
+        <div class="model-body">
+          <div class="formula-block">
+            <div class="lbl">Fórmula</div>
+            <div class="frm">ORC = Σ i=1...n (GI_i × β_i)</div>
+          </div>
+          <div class="model-actions">
+            <button class="btn-outline-model" onclick="mostrarVista('configuracionTSA')">Configuración</button>
+            <button class="btn-execute ready" onclick="ejecutarModeloTSA()">Ejecutar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURACIÓN SMA -->
+    <section id="vistaConfiguracionSMA" class="view-section">
+      <div class="config-panel">
+        <h2>Parámetros modelo SMA</h2>
+        <div class="sub">Estándares basados en Basilea. Puedes editar los parámetros si lo deseas.</div>
+
+        <div class="config-section-label">Ajustes generales</div>
+        <div class="config-field">
+          <label>Moneda y magnitud</label>
+          <div class="hint">La moneda de cálculo es la configurada por tu organización. Puedes elegir en qué magnitud ver los valores del reporte</div>
+        </div>
+        <div class="config-field">
+          <label>Moneda</label>
+          <div style="font-size:0.86rem; color:#334155; display:flex; align-items:center; gap:6px;">
+            <span>USD - Dólar Estadounidense</span>
+            <i class="bi bi-info-circle text-muted"></i>
+          </div>
+        </div>
+        <div class="config-field">
+          <label>Magnitud <span class="req">*</span></label>
+          <select id="smaMagnitud">
+            <option value="1">Unidad</option>
+            <option value="1000">Mil (Mil) - 1,000</option>
+            <option value="1000000" selected>Millón (M) - 1,000,000</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Tipo de ventana de tiempo <span class="req">*</span></label>
+          <select id="smaVentana">
+            <option value="fija">Ventana fija</option>
+            <option value="movil">Ventana móvil</option>
+          </select>
+        </div>
+
+        <div class="config-section-label">Componente de negocio (BI)</div>
+        <div class="config-field">
+          <label>Modelo de cálculo del componente ILDC</label>
+          <div class="hint">Selecciona el método para calcular el componente de intereses, arrendamientos y dividendos (ILDC)</div>
+          <select id="smaModeloILDC">
+            <option value="limite_activos" selected>Con límite máximo sobre activos devengados</option>
+            <option value="promedio_simple">Promedio simple</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Factor de ajuste <span class="req">*</span></label>
+          <input type="number" step="0.0001" id="smaFactorAjuste" value="0.0225">
+        </div>
+        <div class="config-field">
+          <label>Método de cálculo BIC</label>
+          <div class="hint">Establece los tramos del indicador de negocio (BI) y sus coeficientes marginales para el cálculo del componente de indicador de negocio (BIC)</div>
+          <select id="smaMetodoBIC">
+            <option value="marginal_escalonada" selected>Tasa marginal escalonada</option>
+            <option value="tasa_unica">Tasa única</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Tabla de tramos marginales <span class="req">*</span></label>
+          <div class="hint">Agrega los rangos de ingresos y sus respectivos factores. Puedes ajustarla según la estructura y necesidades de tu entidad.</div>
+          <table class="tramos-table" id="tablaTramosSMA">
+            <thead><tr><th>Desde</th><th>Hasta</th><th>Factor marginal</th><th></th></tr></thead>
+            <tbody id="tbodyTramosSMA"></tbody>
+          </table>
+          <div id="alertaTramosSMA" class="alert-red">
+            <i class="bi bi-exclamation-circle-fill"></i> Agregar al menos un tramo es obligatorio para calcular el modelo SMA
+          </div>
+          <button type="button" class="btn-add-tramo" onclick="agregarTramoSMA()">+ Agregar tramo</button>
+        </div>
+
+        <div class="config-section-label">Componente de pérdida (LC)</div>
+        <div class="switch-wrap">
+          <div>
+            <div class="info-lbl">Cálculo de pérdida LC <span class="badge-active" id="badgeLCActivo">Activo</span></div>
+            <div class="info-sub">Activa esta opción si tu organización cuenta con un registro de pérdidas operacionales validado por el supervisor</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="smaLCActivo" checked><span class="slider"></span></label>
+        </div>
+        <div class="config-field">
+          <label>Período de cálculo</label>
+          <div class="hint">Número de años que se tendrán en cuenta para calcular el promedio de pérdidas netas por riesgo operacional</div>
+          <select id="smaPeriodoLC">
+            <option value="10" selected>10 años</option>
+            <option value="5">5 años</option>
+            <option value="3">3 años</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Fecha de base del cálculo <span class="req">*</span></label>
+          <select id="smaFechaBaseLC">
+            <option value="inicio_evento" selected>Fecha de inicio del evento</option>
+            <option value="descubrimiento">Fecha de descubrimiento del evento</option>
+            <option value="contable">Fecha contable</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Modelo de cálculo de multiplicador de pérdida interna (ILM)</label>
+          <div class="hint">Seleccione la forma en que se aplicará el multiplicador de pérdida interna (ILM) al cálculo del requerimiento de capital</div>
+          <select id="smaModeloILM">
+            <option value="basilea" selected>Modelo Basilea</option>
+            <option value="basilea_ajustado">Modelo Basilea ajustado</option>
+            <option value="valor_fijo">Valor fijo de ILM</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Exclusiones de eventos de pérdida</label>
+          <div class="hint">Configura los criterios bajo los cuales se excluirán eventos de pérdida del cálculo del componente de pérdida (LC) según el modelo SMA</div>
+        </div>
+        <div class="switch-wrap">
+          <div>
+            <div class="info-lbl">Aplica exclusiones para eventos específicos</div>
+            <div class="info-sub">Activa esta opción si deseas excluir eventos de pérdida según los valores definidos en un campo dinámico del formulario.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="smaExclEspecificos"><span class="slider"></span></label>
+        </div>
+        <div class="info-box">
+          <i class="bi bi-question-circle"></i>
+          <div class="txt">Para aplicar la exclusión de eventos específicos, primero debes crear un campo tipo lista en Parametrizar → Campos de Eventos. Configúralo y vuelve a intentarlo.</div>
+        </div>
+        <div class="switch-wrap" style="margin-top:14px;">
+          <div>
+            <div class="info-lbl">Aplica exclusiones de eventos individuales de pérdida menores a</div>
+            <div class="info-sub">Activa esta opción si deseas excluir los eventos de pérdida cuya pérdida total (antes de aplicar recuperaciones) sea inferior al umbral monetario configurado.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="smaExclUmbral" onchange="toggleUmbralSMA()"><span class="slider"></span></label>
+        </div>
+        <div class="config-field" id="wrapUmbralSMA" style="display:none;">
+          <label>Umbral monetario</label>
+          <input type="number" step="0.01" id="smaUmbralMonto" value="1000">
+        </div>
+        <div class="switch-wrap" style="margin-top:14px;">
+          <div>
+            <div class="info-lbl">Aplica exclusiones por categoría de eventos de pérdidas agrupado</div>
+            <div class="info-sub">Activa esta opción si deseas excluir eventos cuya categoría agrupada no supere un umbral mínimo de materialidad.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="smaExclCategoria"><span class="slider"></span></label>
+        </div>
+        <div class="info-box">
+          <i class="bi bi-question-circle"></i>
+          <div class="txt">Para aplicar la exclusión por categoría, primero debes crear campos dinámicos de tipo lista de selección única en eventos. Configúralos y vuelve a intentarlo.</div>
+        </div>
+
+        <div class="config-footer">
+          <button class="btn-cancel" onclick="mostrarVista('configuracion')">Cancelar</button>
+          <button class="btn-save" onclick="guardarConfigSMA()">Guardar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURACIÓN BIA -->
+    <section id="vistaConfiguracionBIA" class="view-section">
+      <div class="config-panel">
+        <h2>Parámetros modelo BIA</h2>
+        <div class="sub">Estándares basados en Basilea. Puedes editar los parámetros si lo deseas.</div>
+
+        <div class="config-section-label">Ajustes generales</div>
+        <div class="config-field">
+          <label>Moneda y magnitud</label>
+          <div class="hint">La moneda de cálculo es la configurada por tu organización. Puedes elegir en qué magnitud ver los valores del reporte</div>
+        </div>
+        <div class="config-field">
+          <label>Moneda</label>
+          <div style="font-size:0.86rem; color:#334155; display:flex; align-items:center; gap:6px;">
+            <span>USD - Dólar Estadounidense</span>
+            <i class="bi bi-info-circle text-muted"></i>
+          </div>
+        </div>
+        <div class="config-field">
+          <label>Magnitud <span class="req">*</span></label>
+          <select id="cfgMagnitud">
+            <option value="1">Unidad</option>
+            <option value="1000" selected>Mil (Mil) - 1,000</option>
+            <option value="1000000">Millón (M) - 1,000,000</option>
+          </select>
+        </div>
+
+        <div class="config-section-label">Cálculo de ingreso bruto</div>
+        <div class="config-field">
+          <label>Valor de coeficiente</label>
+          <div class="hint">El coeficiente es usado para el cálculo de capital, su valor % está entre 0 a 100</div>
+          <label style="margin-top:6px;">Coeficiente <span class="req">*</span></label>
+          <input type="number" id="cfgAlpha" min="0" max="100" step="0.01" value="15">
+        </div>
+        <div class="config-field">
+          <label>Ítems contables relacionados</label>
+          <div class="hint">Selecciona los ítems contables que se contemplan en el cálculo del ingreso bruto (GI)</div>
+          <label style="margin-top:10px;">Ingresos operacionales <span class="req">*</span></label>
+          <div class="multiselect-wrap" id="msIngresosWrap">
+            <div class="multiselect-box" id="msIngresosBox" onclick="toggleMultiselect('msIngresos')">
+              <span id="msIngresosLabel">Seleccione ítems...</span>
+              <span class="arrow">▾</span>
+            </div>
+            <div class="multiselect-menu" id="msIngresosMenu"></div>
+          </div>
+          <label style="margin-top:14px;">Gastos operacionales <span class="req">*</span></label>
+          <div class="multiselect-wrap" id="msGastosWrap">
+            <div class="multiselect-box" id="msGastosBox" onclick="toggleMultiselect('msGastos')">
+              <span id="msGastosLabel">Seleccione ítems...</span>
+              <span class="arrow">▾</span>
+            </div>
+            <div class="multiselect-menu" id="msGastosMenu"></div>
+          </div>
+        </div>
+        <div class="switch-wrap" style="margin-top:14px;">
+          <div>
+            <div class="info-lbl">Excluir años con Ingreso Bruto (GI) negativos o en cero</div>
+            <div class="info-sub">Activa esta opción para excluir automáticamente los años en los que el Ingreso Bruto (GI) fue cero o negativo.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="cfgExcluirNegativos" checked><span class="slider"></span></label>
+        </div>
+        <div class="config-field">
+          <label>Período de análisis regulatorio (B-2, B-1, B)</label>
+          <div class="hint">Selecciona los 3 años consecutivos de la ventana móvil (orden cronológico).</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:6px;">
+            <div><label style="font-size:0.75rem; color:#64748b;">B-2</label><select id="cfgAnioB2"></select></div>
+            <div><label style="font-size:0.75rem; color:#64748b;">B-1</label><select id="cfgAnioB1"></select></div>
+            <div><label style="font-size:0.75rem; color:#64748b;">B</label><select id="cfgAnioB"></select></div>
+          </div>
+        </div>
+        <div class="config-field">
+          <label>Patrimonio + Gestión Operativa <span class="req">*</span></label>
+          <input type="number" id="cfgPatrimonio" step="0.01" value="38596414053.98">
+        </div>
+
+        <div class="config-footer">
+          <button class="btn-cancel" onclick="mostrarVista('configuracion')">Cancelar</button>
+          <button class="btn-save" onclick="guardarConfigBIA()">Guardar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURACIÓN TSA -->
+    <section id="vistaConfiguracionTSA" class="view-section">
+      <div class="config-panel">
+        <h2>Parámetros modelo TSA</h2>
+        <div class="sub">Estándares basados en Basilea. Puedes editar los parámetros si lo deseas.</div>
+
+        <div class="config-section-label">Ajustes generales</div>
+        <div class="config-field">
+          <label>Moneda y magnitud</label>
+          <div class="hint">La moneda de cálculo es la configurada por tu organización. Puedes elegir en qué magnitud ver los valores del reporte</div>
+        </div>
+        <div class="config-field">
+          <label>Moneda</label>
+          <div style="font-size:0.86rem; color:#334155; display:flex; align-items:center; gap:6px;">
+            <span>USD - Dólar Estadounidense</span>
+            <i class="bi bi-info-circle text-muted"></i>
+          </div>
+        </div>
+        <div class="config-field">
+          <label>Magnitud <span class="req">*</span></label>
+          <select id="tsaMagnitud">
+            <option value="1">Unidad</option>
+            <option value="1000" selected>Mil (Mil) - 1,000</option>
+            <option value="1000000">Millón (M) - 1,000,000</option>
+          </select>
+        </div>
+
+        <div class="config-section-label">Líneas de negocio y coeficiente</div>
+        <div class="hint mb-2">Agrega o elimina las líneas de negocio que serán consideradas en el cálculo del requerimiento de capital.</div>
+
+        <table class="tsa-lines-table">
+          <thead>
+            <tr>
+              <th style="width:36px;"></th>
+              <th>Nombre línea de negocio (i)</th>
+              <th style="width:150px;">Coeficiente (βᵢ)</th>
+              <th style="width:72px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLineasTSA"></tbody>
+        </table>
+
+        <div class="config-section-label">Ítems contables relacionados</div>
+        <div class="hint mb-2">Selecciona los ítems contables que se contemplan en el cálculo del ingreso bruto (GI)</div>
+
+        <div class="config-field">
+          <label>Ingresos operacionales <span class="req">*</span></label>
+          <div class="multiselect-wrap">
+            <div class="multiselect-box" id="msIngresosBoxT" onclick="toggleMultiselect('msIngresosT')">
+              <span id="msIngresosLabelT">Seleccione ítems...</span>
+              <span class="arrow">▾</span>
+            </div>
+            <div class="multiselect-menu" id="msIngresosMenuT"></div>
+          </div>
+        </div>
+
+        <div class="config-field">
+          <label>Gastos operacionales <span class="req">*</span></label>
+          <div class="multiselect-wrap">
+            <div class="multiselect-box" id="msGastosBoxT" onclick="toggleMultiselect('msGastosT')">
+              <span id="msGastosLabelT">Seleccione ítems...</span>
+              <span class="arrow">▾</span>
+            </div>
+            <div class="multiselect-menu" id="msGastosMenuT"></div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <i class="bi bi-question-circle"></i>
+          <div class="txt">Los valores negativos del GI por línea de negocio y año se ajustan a cero, lo que evita valores negativos en el cálculo del requerimiento de capital.</div>
+        </div>
+
+        <div class="config-footer">
+          <button class="btn-cancel" onclick="mostrarVista('configuracion')">Cancelar</button>
+          <button class="btn-save" onclick="guardarConfigTSA()">Guardar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA MOVIMIENTOS -->
+    <section id="vistaMovimientos" class="view-section">
+      <div class="mov-card mb-4">
+        <div class="mov-header">Nuevo movimiento contable</div>
+        <form id="formMovimiento" class="mov-body" novalidate>
+          <div class="mov-field">
+            <label>ID movimiento <span class="req">*</span></label>
+            <input type="text" id="movID" class="mov-input" placeholder="Escribe el ID">
+            <div class="err-msg" id="errMovID">El ID es obligatorio</div>
+          </div>
+          <div class="mov-row-2">
+            <div class="mov-field">
+              <label>Fecha del movimiento <span class="req">*</span></label>
+              <input type="date" id="movFecha" class="mov-input">
+              <div class="err-msg" id="errMovFecha">Fecha obligatoria</div>
+            </div>
+            <div class="mov-field">
+              <label>Hora del movimiento <span class="req">*</span></label>
+              <input type="time" id="movHora" class="mov-input">
+              <div class="err-msg" id="errMovHora">Hora obligatoria</div>
+            </div>
+          </div>
+          <div class="mov-field">
+            <label>Monto <span class="req">*</span></label>
+            <input type="number" step="0.01" id="movMonto" class="mov-input" placeholder="0">
+            <div class="err-msg" id="errMovMonto">Monto obligatorio</div>
+          </div>
+          <div class="mov-field">
+            <label>Cuenta contable <span class="req">*</span></label>
+            <select id="movCuenta" class="mov-input">
+              <option value="">Escribe o selecciona una cuenta</option>
+              <option value="31 - Ingresos Financieros">31 - Ingresos Financieros</option>
+              <option value="32 - Recuperación de Activos Financieros">32 - Recuperación de Activos Financieros</option>
+              <option value="41 - Ingresos Operativos">41 - Ingresos Operativos</option>
+              <option value="43 - Recuperaciones de Activos Castigados">43 - Recuperaciones de Activos Castigados</option>
+              <option value="42 - Ingresos por Servicios Externos">42 - Ingresos por Servicios Externos</option>
+              <option value="17 - Gastos por Servicios Externos">17 - Gastos por Servicios Externos</option>
+              <option value="47 - Impuestos Sobre la Renta">47 - Impuestos Sobre la Renta</option>
+            </select>
+            <div class="err-msg" id="errMovCuenta">Este campo es obligatorio</div>
+          </div>
+          <div class="mov-field">
+            <label>Línea de negocio</label>
+            <select id="movLinea" class="mov-input"></select>
+            <div class="mov-hint">Si estás usando el modelo TSA, selecciona las líneas de negocio. Son obligatorias para los cálculos de capital.</div>
+          </div>
+        </form>
+        <div class="mov-footer">
+          <button type="button" class="btn-cancel" onclick="resetMovimiento()">Cancelar</button>
+          <button type="button" class="btn-save" onclick="guardarMovimiento()">Crear</button>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <div class="report-title">Movimientos contables registrados</div>
+        <div style="overflow-x:auto;">
+          <table class="mov-list-table">
+            <thead>
+              <tr><th>ID</th><th>Fecha</th><th>Hora</th><th>Cuenta</th><th>Línea de negocio</th><th>Monto</th></tr>
+            </thead>
+            <tbody id="tbodyMovimientos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA REPORTES -->
+    <section id="vistaReportes" class="view-section">
+
+      <!-- REPORTE BIA -->
+      <div id="reporteBIA">
+        <div class="kpi-grid" id="kpiResumenBIA"></div>
+
+        <div class="report-section">
+          <div class="report-title">Base de Cálculo BIA · Resumen Anual (B-2, B-1, B)</div>
+
+          <!-- Toolbar: pills de año + fuente de datos + sincronizar -->
+          <div class="base-toolbar">
+            <span class="tb-label"><i class="bi bi-calendar3"></i> Ver detalle mensual de:</span>
+            <div id="yearPillsContainer" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            <span class="data-source-chip loading" id="dataSourceChip">
+              <i class="bi bi-arrow-repeat"></i> Consultando API...
+            </span>
+            <button class="btn-sync-api" onclick="sincronizarBalancesAPI()" title="Volver a consultar la API de balances">
+              <i class="bi bi-arrow-clockwise"></i> Sincronizar
+            </button>
+          </div>
+
+          <!-- Tabla resumen anual compacta (sin scroll horizontal) -->
+          <div style="overflow-x:auto;">
+            <table class="summary-table" id="tablaResumenAnual">
+              <thead>
+                <tr>
+                  <th style="width:60px;">Cod.</th>
+                  <th class="left">Cuenta / Concepto</th>
+                  <th id="sumColB2">B-2</th>
+                  <th id="sumColB1">B-1</th>
+                  <th id="sumColB">B</th>
+                  <th>Promedio</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyResumenAnual"></tbody>
+            </table>
+          </div>
+
+          <!-- Detalle mensual del año seleccionado -->
+          <div class="monthly-wrapper" id="monthlyWrapper">
+            <div class="monthly-header">
+              <h4><i class="bi bi-table"></i> Detalle mensual · <span id="monthlyYearLabel">—</span></h4>
+              <span class="hint-edit">
+                <i class="bi bi-pencil-square"></i> Edita los meses directamente; los totales se recalculan solos.
+              </span>
+            </div>
+            <div class="monthly-scroll">
+              <table class="monthly-table" id="tablaDetalleMensual">
+                <thead id="theadDetalleMensual"></thead>
+                <tbody id="tbodyDetalleMensual"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <div class="report-title">Resultados BIA</div>
+          <div class="kpi-grid">
+            <div class="kpi green"><div class="kpi-label">Ingreso Bruto Positivo Promedio</div><div class="kpi-value" id="resIngresoPromedio">0,00</div></div>
+            <div class="kpi"><div class="kpi-label">Años considerados (GI &gt; 0)</div><div class="kpi-value" id="resNAnos">3</div></div>
+            <div class="kpi"><div class="kpi-label">Tasa Alpha (α)</div><div class="kpi-value" id="resAlpha">15,00%</div></div>
+            <div class="kpi amber"><div class="kpi-label">Requerimiento de Capital K<sub>BIA</sub></div><div class="kpi-value" id="resCapitalBIA">0,00</div></div>
+            <div class="kpi"><div class="kpi-label">RAROC Acumulado</div><div class="kpi-value" id="rarocAcumPct">0,00%</div></div>
+            <div class="kpi"><div class="kpi-label">Representación sobre Patrimonio</div><div class="kpi-value" id="patrimonioPct">0,00%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTE TSA -->
+      <div id="reporteTSA" style="display:none;">
+        <div class="kpi-grid" id="kpiResumenTSA"></div>
+        <div class="report-section">
+          <div class="report-title">Desglose por Línea de Negocio y Año (TSA)</div>
+          <div style="overflow-x:auto;">
+            <table class="tsa-report" id="tablaReporteTSA">
+              <thead>
+                <tr>
+                  <th class="left">Línea de Negocio</th>
+                  <th>β<sub>i</sub></th>
+                  <th id="tsaColB2">B-2</th>
+                  <th id="tsaColB1">B-1</th>
+                  <th id="tsaColB">B</th>
+                  <th>Suma Ajustada (GI)</th>
+                  <th>Contribución</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyReporteTSA"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="report-section">
+          <div class="report-title">Resultado Final TSA</div>
+          <div class="kpi-grid">
+            <div class="kpi green"><div class="kpi-label">GI Anual Promedio Ajustado</div><div class="kpi-value" id="tsaGIRes">0,00</div></div>
+            <div class="kpi amber"><div class="kpi-label">Requerimiento de Capital K<sub>TSA</sub></div><div class="kpi-value" id="tsaKRes">0,00</div></div>
+            <div class="kpi"><div class="kpi-label">Líneas de Negocio Activas</div><div class="kpi-value" id="tsaLinesRes">0</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_BIA = "bia_capital_v6";
+    const STORAGE_SMA = "sma_capital_v1";
+    const STORAGE_TSA = "tsa_capital_v1";
+    const STORAGE_MOV = "bia_movimientos_v1";
+
+    // ✅ URL de tu API Express (api/server.js en el puerto 3000)
+    const API_BALANCES_URL = "http://localhost:3000/api/balances";
+
+    const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+
+    const ITEMS_INGRESOS = [
+      { code: "B1", name: "Ganancias neta del portafolio bancario" },
+      { code: "B2", name: "Ganancias neta del portafolio de negociación" },
+      { code: "41", name: "Ingresos por comisiones y tarifas" },
+      { code: "32", name: "Activos que devengan intereses" },
+      { code: "31", name: "Ingresos por intereses" }
+    ];
+    const ITEMS_GASTOS = [
+      { code: "42", name: "Gastos por comisiones y tarifas" },
+      { code: "17", name: "Gastos por intereses" }
+    ];
+
+    const LINEAS_BASE_TSA = [
+      { name: "Banca Corporativa", beta: 18, color: "#2563eb" },
+      { name: "Trading y Ventas", beta: 18, color: "#60a5fa" },
+      { name: "Banca Minorista", beta: 12, color: "#10b981" },
+      { name: "Banca Comercial", beta: 15, color: "#86efac" },
+      { name: "Pagos y Compensación", beta: 18, color: "#facc15" },
+      { name: "Servicios de Agencia", beta: 15, color: "#fde047" },
+      { name: "Gestión de Activos", beta: 12, color: "#f97316" },
+      { name: "Corretaje Minorista", beta: 12, color: "#fdba74" }
+    ];
+
+    // ---------- Datos de inicialización (fallback local) ----------
+    function distribuir12(total) {
+      const base = Array(12).fill(0);
+      for (let i = 0; i < 12; i++) base[i] = +(total / 12).toFixed(2);
+      const suma = base.reduce((s,v)=>s+v,0);
+      base[11] = +(base[11] + (total - suma)).toFixed(2);
+      return base;
+    }
+
+    function construirDatosInicialesBIA() {
+      const anios = [2024, 2025, 2026];
+      const totales = {
+        "B1": [0,0,0], "B2": [0,0,0],
+        "41": [3316350.83, 4392357.66, 5416362.57],
+        "32": [514.33, 422.17, 307.21],
+        "31": [6006470.38, 5278320.35, 5459236.46],
+        "42": [0,0,0],
+        "17": [27080.77, 136696.34, 656182.46],
+        "47": [301370.73, 12855.05, 188364.12]
+      };
+      const valores = {};
+      Object.keys(totales).forEach(code => {
+        valores[code] = [0,1,2].map(idx => distribuir12(totales[code][idx]));
+      });
+      return {
+        anios, alpha: 0.15, moneda: "USD", magnitud: 1000, ventana: "fija",
+        patrimonio: 38596414053.98,
+        itemsIngresos: ["32","41","31"], itemsGastos: ["42","17"],
+        excluirNegativos: true, configurado: true, valores
+      };
+    }
+
+    function construirSMAInicial() {
+      return {
+        magnitud: 1000000, ventana: "fija", modeloILDC: "limite_activos",
+        factorAjuste: 0.0225, metodoBIC: "marginal_escalonada",
+        tramos: [{ desde: 0, hasta: 1000000, factor: 0.12 }, { desde: 1000000, hasta: 30000000, factor: 0.15 }],
+        lcActivo: true, periodoLC: 10, fechaBaseLC: "inicio_evento", modeloILM: "basilea",
+        exclEspecificos: false, exclUmbral: false, umbralMonto: 1000, exclCategoria: false, configurado: true
+      };
+    }
+
+    function construirTSAInicial() {
+      const anios = [2024, 2025, 2026];
+      const lineas = LINEAS_BASE_TSA.map((l, idx) => {
+        const valores = [0,1,2].map(aIdx => distribuir12((10 + idx * 4) * (1 + aIdx * 0.1) * 100000));
+        return { ...l, valores };
+      });
+      return {
+        anios, magnitud: 1000, itemsIngresos: ["32","41","31"], itemsGastos: ["42","17"],
+        lineas, configurado: true
+      };
+    }
+
+    let datos = JSON.parse(localStorage.getItem(STORAGE_BIA)) || construirDatosInicialesBIA();
+    if (!datos.itemsIngresos) datos.itemsIngresos = ["32","41","31"];
+    if (!datos.itemsGastos) datos.itemsGastos = ["42","17"];
+    if (typeof datos.excluirNegativos === "undefined") datos.excluirNegativos = true;
+    if (!datos.magnitud) datos.magnitud = 1000;
+    if (datos.alpha > 1) datos.alpha = datos.alpha / 100;
+
+    let smaData = JSON.parse(localStorage.getItem(STORAGE_SMA)) || construirSMAInicial();
+    let tsaData = JSON.parse(localStorage.getItem(STORAGE_TSA)) || construirTSAInicial();
+    let movimientos = JSON.parse(localStorage.getItem(STORAGE_MOV)) || [];
+
+    // Estado UI del reporte BIA
+    let anioSeleccionadoIdx = 2; // Por defecto el año B (último)
+    let fuenteDatos = "local";   // "api" | "local"
+    let metadatosAPI = null;
+
+    function fmt(n) { return (Number(n)||0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function sumar12(arr) { return arr.reduce((s,v)=>s+(Number(v)||0),0); }
+
+    function getIngresosAnioBIA(idx) {
+      let s = 0;
+      datos.itemsIngresos.forEach(code => { if (datos.valores[code]) s += sumar12(datos.valores[code][idx]); });
+      return s;
+    }
+    function getEgresosAnioBIA(idx) {
+      let s = 0;
+      datos.itemsGastos.forEach(code => { if (datos.valores[code]) s += sumar12(datos.valores[code][idx]); });
+      return s;
+    }
+    function getUtilidadAnioBIA(idx) { return getIngresosAnioBIA(idx) - getEgresosAnioBIA(idx); }
+
+    // ============================================================
+    // API DE BALANCES (con fallback local)
+    // ============================================================
+    async function cargarBalancesDesdeAPI() {
+      const chip = document.getElementById("dataSourceChip");
+      if (chip) {
+        chip.className = "data-source-chip loading";
+        chip.innerHTML = '<i class="bi bi-arrow-repeat"></i> Consultando API...';
+      }
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        const aniosParam = (datos.anios || [2024,2025,2026]).join(",");
+        const resp = await fetch(`${API_BALANCES_URL}?anios=${aniosParam}`, {
+          signal: controller.signal,
+          headers: { "Accept": "application/json" }
+        });
+        clearTimeout(timeout);
+
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const payload = await resp.json();
+
+        if (!payload || !Array.isArray(payload.cuentas)) {
+          throw new Error("Respuesta sin arreglo 'cuentas'");
+        }
+
+        // Normalizar datos de API -> estructura interna `datos.valores`
+        const nuevosValores = {};
+        payload.cuentas.forEach(c => {
+          if (!c.codigo || !c.periodos) return;
+          nuevosValores[c.codigo] = datos.anios.map((anio) => {
+            const per = c.periodos[String(anio)] || c.periodos[anio];
+            if (!per) return Array(12).fill(0);
+            if (Array.isArray(per.mensual) && per.mensual.length === 12) {
+              return per.mensual.map(v => Number(v) || 0);
+            }
+            return Array(12).fill(0);
+          });
+        });
+
+        if (Object.keys(nuevosValores).length === 0) {
+          throw new Error("La API no devolvió cuentas válidas");
+        }
+
+        datos.valores = nuevosValores;
+        if (payload.magnitudSugerida) datos.magnitud = payload.magnitudSugerida;
+        metadatosAPI = payload.meta || null;
+        fuenteDatos = "api";
+
+        localStorage.setItem(STORAGE_BIA, JSON.stringify(datos));
+        actualizarChipFuente();
+        renderReporteBIA();
+        return true;
+      } catch (err) {
+        console.warn("No se pudo consultar la API de balances, usando datos locales:", err.message);
+        fuenteDatos = "local";
+        actualizarChipFuente();
+        renderReporteBIA();
+        return false;
+      }
+    }
+
+    function actualizarChipFuente() {
+      const chip = document.getElementById("dataSourceChip");
+      if (!chip) return;
+      if (fuenteDatos === "api") {
+        const fecha = metadatosAPI?.actualizadoEn
+          ? new Date(metadatosAPI.actualizadoEn).toLocaleString("es-VE")
+          : "—";
+        chip.className = "data-source-chip api";
+        chip.innerHTML = `<i class="bi bi-cloud-check-fill"></i> API conectada · ${metadatosAPI?.fuente || "Core"} · ${fecha}`;
+      } else {
+        chip.className = "data-source-chip local";
+        chip.innerHTML = `<i class="bi bi-hdd"></i> Datos locales (demo) · sin conexión API`;
+      }
+    }
+
+    window.sincronizarBalancesAPI = function() {
+      cargarBalancesDesdeAPI();
+    };
+
+    // ============================================================
+    // NAVEGACIÓN
+    // ============================================================
+    window.mostrarVista = function(vista) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".main-tab").forEach(t => t.classList.remove("active"));
+      if (vista === "configuracion") {
+        document.getElementById("vistaConfiguracion").classList.add("active");
+        document.getElementById("tabConfiguracion").classList.add("active");
+        actualizarEstadoSMA();
+      } else if (vista === "configuracionSMA") {
+        document.getElementById("vistaConfiguracionSMA").classList.add("active");
+        document.getElementById("tabConfiguracion").classList.add("active");
+        prepararConfigSMA();
+      } else if (vista === "configuracionBIA") {
+        document.getElementById("vistaConfiguracionBIA").classList.add("active");
+        document.getElementById("tabConfiguracion").classList.add("active");
+        prepararConfigBIA();
+      } else if (vista === "configuracionTSA") {
+        document.getElementById("vistaConfiguracionTSA").classList.add("active");
+        document.getElementById("tabConfiguracion").classList.add("active");
+        prepararConfigTSA();
+      } else if (vista === "movimientos") {
+        document.getElementById("vistaMovimientos").classList.add("active");
+        document.getElementById("tabMovimientos").classList.add("active");
+        renderMovimientos();
+      } else if (vista === "reportes") {
+        document.getElementById("vistaReportes").classList.add("active");
+        document.getElementById("tabReportes").classList.add("active");
+        if (window.modoReporte === "TSA") {
+          document.getElementById("reporteBIA").style.display = "none";
+          document.getElementById("reporteTSA").style.display = "block";
+          renderReporteTSA();
+        } else {
+          document.getElementById("reporteBIA").style.display = "block";
+          document.getElementById("reporteTSA").style.display = "none";
+          if (fuenteDatos !== "api") {
+            cargarBalancesDesdeAPI();
+          } else {
+            renderReporteBIA();
+          }
+        }
+      }
+    };
+
+    window.ejecutarModeloBIA = function() {
+      window.modoReporte = "BIA";
+      fuenteDatos = "local";
+      mostrarVista("reportes");
+    };
+    window.ejecutarModeloTSA = function() {
+      window.modoReporte = "TSA";
+      mostrarVista("reportes");
+    };
+
+    // ============================================================
+    // MULTISELECT
+    // ============================================================
+    function renderMultiselect(tipo, target) {
+      const list = tipo === "ingresos" ? ITEMS_INGRESOS : ITEMS_GASTOS;
+      const selected = tipo === "ingresos" ? datos.itemsIngresos : datos.itemsGastos;
+      const prefix = target === "T" ? "T" : "";
+      const menu = document.getElementById(tipo === "ingresos" ? `msIngresosMenu${prefix}` : `msGastosMenu${prefix}`);
+      const label = document.getElementById(tipo === "ingresos" ? `msIngresosLabel${prefix}` : `msGastosLabel${prefix}`);
+      if (!menu || !label) return;
+
+      menu.innerHTML = list.map(it => {
+        const checked = selected.includes(it.code);
+        return `<label class="multiselect-item ${checked ? "checked" : ""}">
+          <input type="checkbox" value="${it.code}" ${checked ? "checked" : ""}
+            onchange="toggleItemContable('${tipo}','${it.code}',this.checked)">
+          <span>${it.name}</span>
+        </label>`;
+      }).join("");
+
+      const names = list.filter(it => selected.includes(it.code)).map(it => it.name);
+      label.textContent = names.length === 0 ? "Seleccione ítems..." : (names.join(", ").length > 55 ? names.join(", ").substring(0,55) + "..." : names.join(", "));
+    }
+
+    window.toggleItemContable = function(tipo, code, checked) {
+      const arr = tipo === "ingresos" ? datos.itemsIngresos : datos.itemsGastos;
+      const idx = arr.indexOf(code);
+      if (checked && idx === -1) arr.push(code);
+      if (!checked && idx >= 0) arr.splice(idx, 1);
+      renderMultiselect(tipo);
+    };
+
+    window.toggleMultiselect = function(id) {
+      const box = document.getElementById(id + "Box");
+      const menu = document.getElementById(id + "Menu");
+      if (!box || !menu) return;
+      const isOpen = menu.classList.contains("open");
+      document.querySelectorAll(".multiselect-menu").forEach(m => m.classList.remove("open"));
+      document.querySelectorAll(".multiselect-box").forEach(b => b.classList.remove("open"));
+      if (!isOpen) { menu.classList.add("open"); box.classList.add("open"); }
+    };
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".multiselect-wrap")) {
+        document.querySelectorAll(".multiselect-menu").forEach(m => m.classList.remove("open"));
+        document.querySelectorAll(".multiselect-box").forEach(b => b.classList.remove("open"));
+      }
+    });
+
+    // ============================================================
+    // SMA
+    // ============================================================
+    function actualizarEstadoSMA() {
+      const listo = smaData.configurado && smaData.tramos && smaData.tramos.length > 0;
+      const btn = document.getElementById("btnEjecutarSMA");
+      const warn = document.getElementById("warnSMA");
+      if (listo) { btn.classList.add("ready"); btn.disabled = false; warn.style.display = "none"; }
+      else { btn.classList.remove("ready"); btn.disabled = true; warn.style.display = "flex"; }
+    }
+    function prepararConfigSMA() {
+      document.getElementById("smaMagnitud").value = smaData.magnitud;
+      document.getElementById("smaVentana").value = smaData.ventana;
+      document.getElementById("smaModeloILDC").value = smaData.modeloILDC;
+      document.getElementById("smaFactorAjuste").value = smaData.factorAjuste;
+      document.getElementById("smaMetodoBIC").value = smaData.metodoBIC;
+      document.getElementById("smaLCActivo").checked = smaData.lcActivo;
+      document.getElementById("smaPeriodoLC").value = smaData.periodoLC;
+      document.getElementById("smaFechaBaseLC").value = smaData.fechaBaseLC;
+      document.getElementById("smaModeloILM").value = smaData.modeloILM;
+      document.getElementById("smaExclEspecificos").checked = smaData.exclEspecificos;
+      document.getElementById("smaExclUmbral").checked = smaData.exclUmbral;
+      document.getElementById("smaUmbralMonto").value = smaData.umbralMonto;
+      document.getElementById("smaExclCategoria").checked = smaData.exclCategoria;
+      document.getElementById("wrapUmbralSMA").style.display = smaData.exclUmbral ? "block" : "none";
+      renderTramosSMA();
+    }
+    function renderTramosSMA() {
+      const tb = document.getElementById("tbodyTramosSMA");
+      const alerta = document.getElementById("alertaTramosSMA");
+      if (!smaData.tramos || smaData.tramos.length === 0) { tb.innerHTML = ""; alerta.style.display = "flex"; }
+      else {
+        alerta.style.display = "none";
+        tb.innerHTML = smaData.tramos.map((t, idx) => `
+          <tr>
+            <td><input type="number" value="${t.desde}" onchange="actualizarTramoSMA(${idx}, 'desde', this.value)"></td>
+            <td><input type="number" value="${t.hasta}" onchange="actualizarTramoSMA(${idx}, 'hasta', this.value)"></td>
+            <td><input type="number" step="0.0001" value="${t.factor}" onchange="actualizarTramoSMA(${idx}, 'factor', this.value)"></td>
+            <td><button type="button" class="btn-del-tramo" onclick="eliminarTramoSMA(${idx})">&times;</button></td>
+          </tr>`).join("");
+      }
+    }
+    window.agregarTramoSMA = function() { smaData.tramos.push({ desde: 0, hasta: 0, factor: 0.15 }); renderTramosSMA(); };
+    window.actualizarTramoSMA = function(idx, campo, valor) { smaData.tramos[idx][campo] = parseFloat(valor) || 0; };
+    window.eliminarTramoSMA = function(idx) { smaData.tramos.splice(idx, 1); renderTramosSMA(); };
+    window.toggleUmbralSMA = function() { document.getElementById("wrapUmbralSMA").style.display = document.getElementById("smaExclUmbral").checked ? "block" : "none"; };
+
+    window.guardarConfigSMA = function() {
+      if (!smaData.tramos || smaData.tramos.length === 0) { alert("Debes agregar al menos un tramo marginal."); return; }
+      smaData.magnitud = Number(document.getElementById("smaMagnitud").value);
+      smaData.ventana = document.getElementById("smaVentana").value;
+      smaData.modeloILDC = document.getElementById("smaModeloILDC").value;
+      smaData.factorAjuste = parseFloat(document.getElementById("smaFactorAjuste").value) || 0.0225;
+      smaData.metodoBIC = document.getElementById("smaMetodoBIC").value;
+      smaData.lcActivo = document.getElementById("smaLCActivo").checked;
+      smaData.periodoLC = Number(document.getElementById("smaPeriodoLC").value);
+      smaData.fechaBaseLC = document.getElementById("smaFechaBaseLC").value;
+      smaData.modeloILM = document.getElementById("smaModeloILM").value;
+      smaData.exclEspecificos = document.getElementById("smaExclEspecificos").checked;
+      smaData.exclUmbral = document.getElementById("smaExclUmbral").checked;
+      smaData.umbralMonto = parseFloat(document.getElementById("smaUmbralMonto").value) || 0;
+      smaData.exclCategoria = document.getElementById("smaExclCategoria").checked;
+      smaData.configurado = true;
+      localStorage.setItem(STORAGE_SMA, JSON.stringify(smaData));
+      alert("✅ Configuración SMA guardada.");
+      mostrarVista("configuracion");
+    };
+
+    // ============================================================
+    // BIA
+    // ============================================================
+    function llenarSelectoresAnio() {
+      const rango = [];
+      for (let y = 2015; y <= 2035; y++) rango.push(y);
+      ["cfgAnioB2","cfgAnioB1","cfgAnioB"].forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        sel.innerHTML = rango.map(y => `<option value="${y}" ${y===datos.anios[idx]?"selected":""}>${y}</option>`).join("");
+      });
+    }
+    function prepararConfigBIA() {
+      llenarSelectoresAnio();
+      document.getElementById("cfgMagnitud").value = datos.magnitud;
+      document.getElementById("cfgAlpha").value = +(datos.alpha * 100).toFixed(2);
+      document.getElementById("cfgPatrimonio").value = datos.patrimonio;
+      document.getElementById("cfgExcluirNegativos").checked = datos.excluirNegativos;
+      renderMultiselect("ingresos");
+      renderMultiselect("gastos");
+    }
+    window.guardarConfigBIA = function() {
+      const b2 = Number(document.getElementById("cfgAnioB2").value);
+      const b1 = Number(document.getElementById("cfgAnioB1").value);
+      const b = Number(document.getElementById("cfgAnioB").value);
+      if (new Set([b2,b1,b]).size < 3 || !(b2 < b1 && b1 < b)) { alert("Años inválidos."); return; }
+      if (datos.itemsIngresos.length === 0 || datos.itemsGastos.length === 0) { alert("Selecciona ítems contables."); return; }
+      const coef = parseFloat(document.getElementById("cfgAlpha").value);
+      if (isNaN(coef) || coef < 0 || coef > 100) { alert("Coeficiente inválido."); return; }
+      datos.anios = [b2,b1,b];
+      datos.alpha = coef / 100;
+      datos.magnitud = Number(document.getElementById("cfgMagnitud").value) || 1;
+      datos.patrimonio = parseFloat(document.getElementById("cfgPatrimonio").value) || 0;
+      datos.excluirNegativos = document.getElementById("cfgExcluirNegativos").checked;
+      datos.configurado = true;
+      localStorage.setItem(STORAGE_BIA, JSON.stringify(datos));
+      alert("✅ Configuración BIA guardada.");
+      mostrarVista("configuracion");
+    };
+
+    // ============================================================
+    // TSA
+    // ============================================================
+    function prepararConfigTSA() {
+      document.getElementById("tsaMagnitud").value = tsaData.magnitud;
+      renderLineasTSA();
+      renderMultiselect("ingresos", "T");
+      renderMultiselect("gastos", "T");
+      llenarSelectLineasMov();
+    }
+
+    function renderLineasTSA() {
+      const tbody = document.getElementById("tbodyLineasTSA");
+      tbody.innerHTML = tsaData.lineas.map((l, idx) => {
+        const isLast = idx === tsaData.lineas.length - 1;
+        return `<tr class="tsa-row-bg">
+          <td><span class="tsa-color-dot" style="background:${l.color || '#94a3b8'};"></span></td>
+          <td><input class="tsa-name-input" type="text" value="${l.name}" onchange="actualizarLineaTSA(${idx},'name',this.value)"></td>
+          <td>
+            <div class="tsa-beta-wrap">
+              <input class="tsa-beta-input" type="number" step="0.1" value="${l.beta}" onchange="actualizarLineaTSA(${idx},'beta',this.value)">
+              <span class="tsa-beta-suffix">%</span>
+            </div>
+          </td>
+          <td>
+            <button type="button" class="btn-del-line" onclick="eliminarLineaTSA(${idx})" title="Eliminar línea">&minus;</button>
+            ${isLast ? `<button type="button" class="btn-add-line" onclick="agregarLineaTSA()" title="Agregar línea">+</button>` : ""}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    window.actualizarLineaTSA = function(idx, campo, valor) {
+      tsaData.lineas[idx][campo] = campo === "beta" ? parseFloat(valor) || 0 : valor;
+    };
+    window.eliminarLineaTSA = function(idx) {
+      tsaData.lineas.splice(idx, 1);
+      renderLineasTSA();
+    };
+    window.agregarLineaTSA = function() {
+      tsaData.lineas.push({ name: "Nueva Línea de Negocio", beta: 15, color: "#cbd5e1", valores: [distribuir12(0), distribuir12(0), distribuir12(0)] });
+      renderLineasTSA();
+    };
+
+    window.guardarConfigTSA = function() {
+      if (tsaData.lineas.length === 0) { alert("Debes tener al menos una línea de negocio."); return; }
+      tsaData.magnitud = Number(document.getElementById("tsaMagnitud").value) || 1;
+      tsaData.configurado = true;
+      localStorage.setItem(STORAGE_TSA, JSON.stringify(tsaData));
+      llenarSelectLineasMov();
+      alert("✅ Configuración TSA guardada.");
+      mostrarVista("configuracion");
+    };
+
+    // ============================================================
+    // MOVIMIENTOS
+    // ============================================================
+    function llenarSelectLineasMov() {
+      const sel = document.getElementById("movLinea");
+      if (!sel) return;
+      sel.innerHTML = tsaData.lineas.map(l => `<option value="${l.name}">${l.name}</option>`).join("");
+    }
+
+    window.guardarMovimiento = function() {
+      let valido = true;
+      const checks = [
+        { id: "movID", err: "errMovID" }, { id: "movFecha", err: "errMovFecha" },
+        { id: "movHora", err: "errMovHora" }, { id: "movMonto", err: "errMovMonto" },
+        { id: "movCuenta", err: "errMovCuenta" }
+      ];
+      checks.forEach(c => {
+        const el = document.getElementById(c.id);
+        const er = document.getElementById(c.err);
+        if (!el.value.trim()) { el.classList.add("error"); er.classList.add("show"); valido = false; }
+        else { el.classList.remove("error"); er.classList.remove("show"); }
+      });
+      if (!valido) return;
+
+      movimientos.push({
+        id: document.getElementById("movID").value.trim(),
+        fecha: document.getElementById("movFecha").value,
+        hora: document.getElementById("movHora").value,
+        monto: parseFloat(document.getElementById("movMonto").value) || 0,
+        cuenta: document.getElementById("movCuenta").value,
+        linea: document.getElementById("movLinea").value
+      });
+      localStorage.setItem(STORAGE_MOV, JSON.stringify(movimientos));
+      resetMovimiento();
+      renderMovimientos();
+    };
+
+    window.resetMovimiento = function() {
+      document.getElementById("formMovimiento").reset();
+      document.querySelectorAll(".mov-input").forEach(i => i.classList.remove("error"));
+      document.querySelectorAll(".err-msg").forEach(e => e.classList.remove("show"));
+    };
+
+    function renderMovimientos() {
+      const tb = document.getElementById("tbodyMovimientos");
+      if (movimientos.length === 0) {
+        tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:14px;">No hay movimientos registrados.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = movimientos.map(m => `<tr>
+        <td><strong>${m.id}</strong></td><td>${m.fecha}</td><td>${m.hora}</td>
+        <td>${m.cuenta}</td><td>${m.linea}</td><td style="text-align:right;">${fmt(m.monto)}</td>
+      </tr>`).join("");
+    }
+
+    // ============================================================
+    // REPORTE BIA (NUEVA UX: Resumen Anual + Detalle Mensual por año)
+    // ============================================================
+    function renderReporteBIA() {
+      const mag = datos.magnitud || 1;
+      const anios = datos.anios;
+
+      document.getElementById("sumColB2").textContent = `B-2 · ${anios[0]}`;
+      document.getElementById("sumColB1").textContent = `B-1 · ${anios[1]}`;
+      document.getElementById("sumColB").textContent  = `B · ${anios[2]}`;
+
+      const pillsContainer = document.getElementById("yearPillsContainer");
+      const tags = ["B-2", "B-1", "B"];
+      pillsContainer.innerHTML = anios.map((a, idx) => `
+        <button class="year-pill ${idx === anioSeleccionadoIdx ? "active" : ""}" onclick="seleccionarAnioBIA(${idx})">
+          ${a} <span class="tag">${tags[idx]}</span>
+        </button>
+      `).join("");
+
+      const tbodyResumen = document.getElementById("tbodyResumenAnual");
+      let htmlResumen = "";
+
+      const ingresosSeleccionados = ITEMS_INGRESOS.filter(it => datos.itemsIngresos.includes(it.code));
+      const gastosSeleccionados = ITEMS_GASTOS.filter(it => datos.itemsGastos.includes(it.code));
+
+      const totalAnualCuenta = (code, idx) => sumar12(datos.valores[code]?.[idx] || Array(12).fill(0));
+
+      htmlResumen += `<tr class="section-row"><td colspan="6">Ingresos operacionales (ítems seleccionados)</td></tr>`;
+      ingresosSeleccionados.forEach(it => {
+        const t0 = totalAnualCuenta(it.code, 0);
+        const t1 = totalAnualCuenta(it.code, 1);
+        const t2 = totalAnualCuenta(it.code, 2);
+        const prom = (t0 + t1 + t2) / 3;
+        htmlResumen += `<tr>
+          <td class="code-cell">${it.code}</td>
+          <td class="left">${it.name}</td>
+          <td>${fmt(t0/mag)}</td><td>${fmt(t1/mag)}</td><td>${fmt(t2/mag)}</td>
+          <td>${fmt(prom/mag)}</td>
+        </tr>`;
+      });
+
+      const subIng = [0,1,2].map(idx => getIngresosAnioBIA(idx));
+      htmlResumen += `<tr>
+        <td class="code-cell">—</td>
+        <td class="left" style="color:#166534;">Subtotal Ingresos</td>
+        <td>${fmt(subIng[0]/mag)}</td><td>${fmt(subIng[1]/mag)}</td><td>${fmt(subIng[2]/mag)}</td>
+        <td>${fmt(((subIng[0]+subIng[1]+subIng[2])/3)/mag)}</td>
+      </tr>`;
+
+      htmlResumen += `<tr class="section-row egresos"><td colspan="6">Gastos operacionales (ítems seleccionados)</td></tr>`;
+      gastosSeleccionados.forEach(it => {
+        const t0 = totalAnualCuenta(it.code, 0);
+        const t1 = totalAnualCuenta(it.code, 1);
+        const t2 = totalAnualCuenta(it.code, 2);
+        const prom = (t0 + t1 + t2) / 3;
+        htmlResumen += `<tr>
+          <td class="code-cell">${it.code}</td>
+          <td class="left">${it.name}</td>
+          <td>${fmt(t0/mag)}</td><td>${fmt(t1/mag)}</td><td>${fmt(t2/mag)}</td>
+          <td>${fmt(prom/mag)}</td>
+        </tr>`;
+      });
+
+      const subEgr = [0,1,2].map(idx => getEgresosAnioBIA(idx));
+      htmlResumen += `<tr>
+        <td class="code-cell">—</td>
+        <td class="left" style="color:#991b1b;">Subtotal Gastos</td>
+        <td>${fmt(subEgr[0]/mag)}</td><td>${fmt(subEgr[1]/mag)}</td><td>${fmt(subEgr[2]/mag)}</td>
+        <td>${fmt(((subEgr[0]+subEgr[1]+subEgr[2])/3)/mag)}</td>
+      </tr>`;
+
+      const giAnuales = [0,1,2].map(idx => getUtilidadAnioBIA(idx));
+      htmlResumen += `<tr class="total-row">
+        <td class="code-cell">—</td>
+        <td class="left">UTILIDAD OPERACIONAL BRUTA (I - II) · GI</td>
+        <td>${fmt(giAnuales[0]/mag)}</td><td>${fmt(giAnuales[1]/mag)}</td><td>${fmt(giAnuales[2]/mag)}</td>
+        <td>${fmt(((giAnuales[0]+giAnuales[1]+giAnuales[2])/3)/mag)}</td>
+      </tr>`;
+
+      tbodyResumen.innerHTML = htmlResumen;
+
+      renderDetalleMensualBIA(anioSeleccionadoIdx);
+
+      let considerados = giAnuales.filter(v => v > 0);
+      if (!datos.excluirNegativos) considerados = giAnuales;
+      const n = considerados.length || 1;
+      const promedio = considerados.reduce((s,v)=>s+v,0) / n;
+      const kbia = promedio * (Number(datos.alpha) || 0);
+      const utilAcum = giAnuales.reduce((s,v)=>s+v,0);
+      const repPct = datos.patrimonio > 0 ? (kbia / datos.patrimonio) * 100 : 0;
+      const raroc = kbia > 0 ? (utilAcum / kbia) * 100 : 0;
+
+      document.getElementById("kpiResumenBIA").innerHTML = `
+        <div class="kpi green"><div class="kpi-label">Ingreso Bruto Promedio</div><div class="kpi-value">USD ${fmt(promedio/mag)}</div></div>
+        <div class="kpi"><div class="kpi-label">Tasa Alpha (α)</div><div class="kpi-value">${(datos.alpha*100).toFixed(2)}%</div></div>
+        <div class="kpi amber"><div class="kpi-label">Requerimiento K<sub>BIA</sub></div><div class="kpi-value">USD ${fmt(kbia/mag)}</div></div>
+        <div class="kpi"><div class="kpi-label">Años considerados (n)</div><div class="kpi-value">${n}</div></div>
+      `;
+
+      document.getElementById("resIngresoPromedio").textContent = `USD ${fmt(promedio/mag)}`;
+      document.getElementById("resNAnos").textContent = n;
+      document.getElementById("resAlpha").textContent = (datos.alpha*100).toFixed(2) + "%";
+      document.getElementById("resCapitalBIA").textContent = `USD ${fmt(kbia/mag)}`;
+      document.getElementById("rarocAcumPct").textContent = raroc.toFixed(2) + "%";
+      document.getElementById("patrimonioPct").textContent = repPct.toFixed(2) + "%";
+
+      actualizarChipFuente();
+    }
+
+    window.seleccionarAnioBIA = function(idx) {
+      anioSeleccionadoIdx = idx;
+      renderReporteBIA();
+    };
+
+    function renderDetalleMensualBIA(idx) {
+      const mag = datos.magnitud || 1;
+      const anio = datos.anios[idx];
+      const tags = ["B-2", "B-1", "B"];
+      document.getElementById("monthlyYearLabel").textContent = `${tags[idx]} · ${anio}`;
+
+      const thead = document.getElementById("theadDetalleMensual");
+      const tbody = document.getElementById("tbodyDetalleMensual");
+
+      thead.innerHTML = `<tr>
+        <th style="width:52px;">Cod.</th>
+        <th class="left" style="min-width:220px;">Cuenta / Concepto</th>
+        ${MESES.map(m => `<th>${m}</th>`).join("")}
+        <th style="width:90px;">Total</th>
+      </tr>`;
+
+      const inputCell = (code, mesIdx, valor) => {
+        return `<td><input type="number" step="0.01"
+          data-code="${code}" data-anio="${idx}" data-mes="${mesIdx}"
+          value="${(Number(valor)/mag).toFixed(2)}"></td>`;
+      };
+
+      let html = "";
+
+      html += `<tr class="section-row"><td colspan="15">Ingresos operacionales</td></tr>`;
+      ITEMS_INGRESOS.filter(it => datos.itemsIngresos.includes(it.code)).forEach(it => {
+        const vals = datos.valores[it.code]?.[idx] || Array(12).fill(0);
+        html += `<tr>
+          <td class="code-cell">${it.code}</td>
+          <td class="left">${it.name}</td>
+          ${vals.map((v, mIdx) => inputCell(it.code, mIdx, v)).join("")}
+          <td class="total-cell" data-total-code="${it.code}">${fmt(sumar12(vals)/mag)}</td>
+        </tr>`;
+      });
+
+      html += `<tr class="section-row egresos"><td colspan="15">Gastos operacionales</td></tr>`;
+      ITEMS_GASTOS.filter(it => datos.itemsGastos.includes(it.code)).forEach(it => {
+        const vals = datos.valores[it.code]?.[idx] || Array(12).fill(0);
+        html += `<tr>
+          <td class="code-cell">${it.code}</td>
+          <td class="left">${it.name}</td>
+          ${vals.map((v, mIdx) => inputCell(it.code, mIdx, v)).join("")}
+          <td class="total-cell" data-total-code="${it.code}">${fmt(sumar12(vals)/mag)}</td>
+        </tr>`;
+      });
+
+      const gi = getUtilidadAnioBIA(idx);
+      html += `<tr class="total-row">
+        <td class="code-cell">—</td>
+        <td class="left">UTILIDAD OPERACIONAL BRUTA (I - II) · GI ${anio}</td>
+        <td colspan="12" style="text-align:center;">—</td>
+        <td class="total-cell" data-total-gi="true">${fmt(gi/mag)}</td>
+      </tr>`;
+
+      tbody.innerHTML = html;
+
+      tbody.querySelectorAll("input[data-code]").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+          const code = e.target.dataset.code;
+          const aIdx = Number(e.target.dataset.anio);
+          const mIdx = Number(e.target.dataset.mes);
+          if (!datos.valores[code]) {
+            datos.valores[code] = [Array(12).fill(0), Array(12).fill(0), Array(12).fill(0)];
+          }
+          datos.valores[code][aIdx][mIdx] = (parseFloat(e.target.value) || 0) * mag;
+          localStorage.setItem(STORAGE_BIA, JSON.stringify(datos));
+
+          const totalCell = tbody.querySelector(`td[data-total-code="${code}"]`);
+          if (totalCell) {
+            totalCell.textContent = fmt(sumar12(datos.valores[code][aIdx]) / mag);
+          }
+
+          const giCell = tbody.querySelector(`td[data-total-gi="true"]`);
+          if (giCell) {
+            giCell.textContent = fmt(getUtilidadAnioBIA(aIdx) / mag);
+          }
+
+          actualizarResumenYKPIsBIA();
+        });
+      });
+    }
+
+    function actualizarResumenYKPIsBIA() {
+      const mag = datos.magnitud || 1;
+      const tbodyResumen = document.getElementById("tbodyResumenAnual");
+      const totalAnualCuenta = (code, idx) => sumar12(datos.valores[code]?.[idx] || Array(12).fill(0));
+
+      const ingresosSeleccionados = ITEMS_INGRESOS.filter(it => datos.itemsIngresos.includes(it.code));
+      const gastosSeleccionados = ITEMS_GASTOS.filter(it => datos.itemsGastos.includes(it.code));
+
+      const giAnuales = [0,1,2].map(idx => getUtilidadAnioBIA(idx));
+      const subIng = [0,1,2].map(idx => getIngresosAnioBIA(idx));
+      const subEgr = [0,1,2].map(idx => getEgresosAnioBIA(idx));
+
+      let html = "";
+      html += `<tr class="section-row"><td colspan="6">Ingresos operacionales (ítems seleccionados)</td></tr>`;
+      ingresosSeleccionados.forEach(it => {
+        const t0 = totalAnualCuenta(it.code, 0), t1 = totalAnualCuenta(it.code, 1), t2 = totalAnualCuenta(it.code, 2);
+        html += `<tr>
+          <td class="code-cell">${it.code}</td><td class="left">${it.name}</td>
+          <td>${fmt(t0/mag)}</td><td>${fmt(t1/mag)}</td><td>${fmt(t2/mag)}</td>
+          <td>${fmt(((t0+t1+t2)/3)/mag)}</td>
+        </tr>`;
+      });
+      html += `<tr>
+        <td class="code-cell">—</td>
+        <td class="left" style="color:#166534;">Subtotal Ingresos</td>
+        <td>${fmt(subIng[0]/mag)}</td><td>${fmt(subIng[1]/mag)}</td><td>${fmt(subIng[2]/mag)}</td>
+        <td>${fmt(((subIng[0]+subIng[1]+subIng[2])/3)/mag)}</td>
+      </tr>`;
+
+      html += `<tr class="section-row egresos"><td colspan="6">Gastos operacionales (ítems seleccionados)</td></tr>`;
+      gastosSeleccionados.forEach(it => {
+        const t0 = totalAnualCuenta(it.code, 0), t1 = totalAnualCuenta(it.code, 1), t2 = totalAnualCuenta(it.code, 2);
+        html += `<tr>
+          <td class="code-cell">${it.code}</td><td class="left">${it.name}</td>
+          <td>${fmt(t0/mag)}</td><td>${fmt(t1/mag)}</td><td>${fmt(t2/mag)}</td>
+          <td>${fmt(((t0+t1+t2)/3)/mag)}</td>
+        </tr>`;
+      });
+      html += `<tr>
+        <td class="code-cell">—</td>
+        <td class="left" style="color:#991b1b;">Subtotal Gastos</td>
+        <td>${fmt(subEgr[0]/mag)}</td><td>${fmt(subEgr[1]/mag)}</td><td>${fmt(subEgr[2]/mag)}</td>
+        <td>${fmt(((subEgr[0]+subEgr[1]+subEgr[2])/3)/mag)}</td>
+      </tr>`;
+
+      html += `<tr class="total-row">
+        <td class="code-cell">—</td>
+        <td class="left">UTILIDAD OPERACIONAL BRUTA (I - II) · GI</td>
+        <td>${fmt(giAnuales[0]/mag)}</td><td>${fmt(giAnuales[1]/mag)}</td><td>${fmt(giAnuales[2]/mag)}</td>
+        <td>${fmt(((giAnuales[0]+giAnuales[1]+giAnuales[2])/3)/mag)}</td>
+      </tr>`;
+
+      tbodyResumen.innerHTML = html;
+
+      let considerados = giAnuales.filter(v => v > 0);
+      if (!datos.excluirNegativos) considerados = giAnuales;
+      const n = considerados.length || 1;
+      const promedio = considerados.reduce((s,v)=>s+v,0) / n;
+      const kbia = promedio * (Number(datos.alpha) || 0);
+      const utilAcum = giAnuales.reduce((s,v)=>s+v,0);
+      const repPct = datos.patrimonio > 0 ? (kbia / datos.patrimonio) * 100 : 0;
+      const raroc = kbia > 0 ? (utilAcum / kbia) * 100 : 0;
+
+      document.getElementById("resIngresoPromedio").textContent = `USD ${fmt(promedio/mag)}`;
+      document.getElementById("resNAnos").textContent = n;
+      document.getElementById("resAlpha").textContent = (datos.alpha*100).toFixed(2) + "%";
+      document.getElementById("resCapitalBIA").textContent = `USD ${fmt(kbia/mag)}`;
+      document.getElementById("rarocAcumPct").textContent = raroc.toFixed(2) + "%";
+      document.getElementById("patrimonioPct").textContent = repPct.toFixed(2) + "%";
+
+      document.getElementById("kpiResumenBIA").innerHTML = `
+        <div class="kpi green"><div class="kpi-label">Ingreso Bruto Promedio</div><div class="kpi-value">USD ${fmt(promedio/mag)}</div></div>
+        <div class="kpi"><div class="kpi-label">Tasa Alpha (α)</div><div class="kpi-value">${(datos.alpha*100).toFixed(2)}%</div></div>
+        <div class="kpi amber"><div class="kpi-label">Requerimiento K<sub>BIA</sub></div><div class="kpi-value">USD ${fmt(kbia/mag)}</div></div>
+        <div class="kpi"><div class="kpi-label">Años considerados (n)</div><div class="kpi-value">${n}</div></div>
+      `;
+    }
+
+    // ============================================================
+    // REPORTE TSA
+    // ============================================================
+    function renderReporteTSA() {
+      const mag = tsaData.magnitud || 1;
+      const anios = tsaData.anios || [2024,2025,2026];
+      document.getElementById("tsaColB2").textContent = "B-2 · " + anios[0];
+      document.getElementById("tsaColB1").textContent = "B-1 · " + anios[1];
+      document.getElementById("tsaColB").textContent = "B · " + anios[2];
+
+      const tbody = document.getElementById("tbodyReporteTSA");
+      let totalGeneral = 0;
+      let sumaGIProm = 0;
+
+      const filas = tsaData.lineas.map(l => {
+        const giPorAnio = [0,1,2].map(aIdx => {
+          const arr = l.valores && l.valores[aIdx] ? l.valores[aIdx] : Array(12).fill(0);
+          return sumar12(arr);
+        });
+        const giAjustado = giPorAnio.map(v => Math.max(0, v));
+        const suma = giAjustado.reduce((s,v)=>s+v,0);
+        const contribucion = suma * (Number(l.beta) / 100);
+        totalGeneral += contribucion;
+        sumaGIProm += suma;
+        return { linea: l, giAjustado, suma, contribucion };
+      });
+
+      tbody.innerHTML = filas.map(f => {
+        const betaPct = Number(f.linea.beta) || 0;
+        return `<tr>
+          <td class="left"><span class="tsa-color-dot me-2" style="background:${f.linea.color||'#94a3b8'};"></span>${f.linea.name}</td>
+          <td>${betaPct}%</td>
+          <td>${fmt(f.giAjustado[0]/mag)}</td>
+          <td>${fmt(f.giAjustado[1]/mag)}</td>
+          <td>${fmt(f.giAjustado[2]/mag)}</td>
+          <td>${fmt(f.suma/mag)}</td>
+          <td><strong>${fmt(f.contribucion/mag)}</strong></td>
+        </tr>`;
+      }).join("");
+
+      tbody.innerHTML += `<tr class="total">
+        <td class="left">TOTAL REQUERIMIENTO TSA</td>
+        <td>—</td>
+        <td colspan="4"></td>
+        <td><strong>USD ${fmt(totalGeneral/mag)}</strong></td>
+      </tr>`;
+
+      const giPromedio = (sumaGIProm / 3);
+      document.getElementById("tsaGIRes").textContent = `USD ${fmt(giPromedio/mag)}`;
+      document.getElementById("tsaKRes").textContent = `USD ${fmt(totalGeneral/mag)}`;
+      document.getElementById("tsaLinesRes").textContent = tsaData.lineas.length;
+    }
+
+    // ============================================================
+    // INICIALIZACIÓN
+    // ============================================================
+    llenarSelectoresAnio();
+    actualizarEstadoSMA();
+    renderMovimientos();
+    llenarSelectLineasMov();
+    window.modoReporte = "BIA";
+  </script>
+</body>
+</html>

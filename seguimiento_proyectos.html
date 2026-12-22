@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seguimiento de Proyectos | Gestión de Riesgo Operacional</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2e5077;
+      --primary-soft: #eef4fb;
+      --green: #2f855a;
+      --bg-body: #eef2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --red: #dc2626;
+      --amber: #f59e0b;
+      --blue: #2563eb;
+      --shadow-sm: 0 1px 3px rgba(15,23,42,.06);
+      --shadow-md: 0 4px 12px rgba(15,23,42,.08);
+      --header-h: 72px;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); margin: 0; }
+
+    .top-header {
+      background: linear-gradient(135deg, rgb(41,54,97) 0%, rgb(28,38,70) 100%);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 1040; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 3px 14px rgba(15,23,42,.18);
+    }
+    .top-header .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .top-header .brand-icon {
+      font-size: 1.4rem; color: #93c5fd; width: 42px; height: 42px; border-radius: 10px;
+      background: rgba(147,197,253,.15); display: inline-flex; align-items: center; justify-content: center;
+    }
+    .top-header h1 { font-size: 1.2rem; font-weight: 700; color: #f2f2f3; margin: 0; line-height: 1.15; }
+    .top-header .sub { font-size: 0.78rem; color: rgba(255,255,255,.72); margin-top: 2px; }
+
+    .header-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700; background: rgba(255,255,255,.1); color: #fff;
+      border: 1px solid rgba(255,255,255,.18); white-space: nowrap;
+    }
+    .header-badge.alto { background: var(--red); border-color: var(--red); }
+    .header-badge.vencido { background: var(--amber); border-color: var(--amber); }
+
+    .top-back {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); color: #fff;
+      font-size: 0.84rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+    }
+    .top-back:hover { background: rgba(255,255,255,.22); color: #fff; }
+
+    .main-tabs {
+      display: flex; justify-content: center; gap: 4px; padding: 0 28px; background: #fff;
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+      position: sticky; top: var(--header-h); z-index: 1030;
+    }
+    .main-tab {
+      background: none; border: none; padding: 14px 18px; font-size: 0.88rem; font-weight: 600;
+      color: var(--text-muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .main-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .container-main { max-width: 1500px; margin: 20px auto; padding: 0 20px 80px; }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .captura-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+    @media (max-width: 1100px) { .captura-layout { grid-template-columns: 1fr; } }
+
+    .accordion-card {
+      background: #fff; border-radius: 14px; border: 1px solid var(--border);
+      margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow-sm);
+    }
+    .accordion-card.abierto { box-shadow: var(--shadow-md); border-color: var(--primary-light); }
+    .accordion-header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+    .accordion-header .step-num {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--primary-soft);
+      color: var(--primary); font-weight: 800; font-size: 0.88rem;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .accordion-card.abierto .step-num { background: var(--primary); color: #fff; }
+    .step-num.completo { background: var(--green) !important; color: #fff !important; }
+    .accordion-header .info { flex: 1; min-width: 0; }
+    .accordion-header .title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .accordion-header .preview { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .accordion-card.abierto .preview { display: none; }
+    .badge-progress { font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: var(--text-muted); }
+    .badge-progress.completo { background: #dcfce7; color: #166534; }
+    .accordion-body { display: none; padding: 4px 20px 20px; border-top: 1px solid var(--border); background: #fff; }
+    .accordion-card.abierto .accordion-body { display: block; }
+
+    .selector-banner {
+      background: #f8fafc; border: 1px dashed var(--border-strong); border-radius: 10px;
+      padding: 12px 14px; margin: 14px 0 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .selector-banner label { font-size: 0.78rem; font-weight: 700; color: var(--primary); margin: 0; }
+
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; margin-top: 12px; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .field { display: flex; flex-direction: column; min-width: 0; }
+    .field label { font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .field label .req { color: var(--red); }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 13px; border: 1.5px solid var(--border-strong);
+      border-radius: 9px; font-size: 0.9rem; background: #fff; color: var(--text-main);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,95,.12);
+    }
+    .field input[readonly] { background: #f1f5f9; color: var(--primary); font-weight: 700; border-style: dashed; }
+
+    .eval-panel {
+      background: linear-gradient(135deg, #f0f7ff, #e6f0fa); border: 1px solid #cfe0f5;
+      border-radius: 12px; padding: 16px; margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    }
+    .eval-item { background: #fff; border-radius: 10px; padding: 12px; text-align: center; border: 1px solid #dbe6f0; }
+    .eval-item .lbl { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .eval-item .val { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .eval-item .val.crit-bajo { color: #166534; }
+    .eval-item .val.crit-medio { color: #92400e; }
+    .eval-item .val.crit-alto { color: #991b1b; }
+    .eval-item.destacado { background: var(--primary); }
+    .eval-item.destacado .lbl, .eval-item.destacado .val { color: #fff; }
+
+    .crit-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+    .crit-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .crit-badge.bajo { background: #dcfce7; color: #166534; }
+    .crit-badge.medio { background: #fef3c7; color: #92400e; }
+    .crit-badge.alto { background: #fee2e2; color: #991b1b; }
+    .crit-badge.pend { background: #e2e8f0; color: #475569; }
+
+    .sidebar-sticky { position: sticky; top: calc(var(--header-h) + 58px); }
+    .side-card { background: #fff; border-radius: 14px; border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 14px; box-shadow: var(--shadow-md); }
+    .side-card h6 { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .side-summary-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.84rem; gap: 8px; }
+    .side-summary-item:last-child { border-bottom: none; }
+    .side-summary-item strong { max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .risk-chip-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .risk-chip {
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+      background: #f8fafc; font-size: 0.78rem; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .risk-chip.activo { border-color: var(--primary); background: var(--primary-soft); }
+    .risk-chip .meta { min-width: 0; flex: 1; }
+    .risk-chip .meta .t { font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .risk-chip .meta .s { font-size: 0.7rem; color: var(--text-muted); }
+
+    .btn-action { width: 100%; border: none; border-radius: 10px; padding: 11px 16px; font-weight: 700; font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .15s; }
+    .btn-save { background: var(--green); color: #fff; }
+    .btn-save:hover { background: #226644; }
+    .btn-add-another { background: var(--primary); color: #fff; margin-top: 8px; }
+    .btn-add-another:hover { background: var(--primary-light); }
+    .btn-secondary-soft { background: #f1f5f9; color: #334155; margin-top: 8px; }
+    .btn-nav { background: #475569; color: #fff; margin-top: 8px; }
+
+    .card-section { background: #fff; border-radius: 14px; border: 1px solid var(--border); padding: 22px 24px; margin-bottom: 18px; box-shadow: var(--shadow-sm); }
+    .matrix-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; padding: 12px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); }
+    .matrix-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.matrix-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 1550px; }
+    table.matrix-table thead th { position: sticky; top: 0; background: #0f4c5c; color: #fff; padding: 9px 8px; font-size: 0.68rem; text-transform: uppercase; white-space: nowrap; }
+    table.matrix-table tbody td { padding: 8px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); vertical-align: middle; }
+    tr.row-alto td { background: #fef2f2; }
+    tr.row-medio td { background: #fffbeb; }
+    tr.row-bajo td { background: #f0fdf4; }
+
+    .group-card { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+    .group-head { background: #f8fafc; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border); }
+    .group-head .g-title { font-weight: 800; color: var(--primary); font-size: 0.95rem; }
+
+    .badge-est { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; }
+    .badge-est.completado { background: #dcfce7; color: #166534; }
+    .badge-est.encurso { background: #dbeafe; color: #1e40af; }
+    .badge-est.vencido { background: #fee2e2; color: #991b1b; }
+    .badge-est.noiniciado { background: #e2e8f0; color: #475569; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi { background: #fff; border-radius: 12px; padding: 16px; border: 1px solid var(--border); border-left: 4px solid var(--primary); box-shadow: var(--shadow-sm); }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--primary); margin-top: 3px; }
+    .resumen-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 18px; }
+    .mini-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 18px; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .mini-table th, .mini-table td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
+    .heatmap { display: grid; grid-template-columns: 95px repeat(3, 105px); gap: 6px; margin: 10px auto; width: fit-content; }
+    .hm-cell { height: 78px; border-radius: 8px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; }
+    .hm-cell.alto { background: var(--red); } .hm-cell.medio { background: var(--amber); } .hm-cell.bajo { background: #16a34a; }
+    .hm-cell.cero { opacity: .55; }
+
+    .toast-msg { position: fixed; bottom: 20px; right: 20px; z-index: 3000; background: #16a34a; color: #fff; padding: 12px 20px; border-radius: 10px; font-weight: 600; box-shadow: var(--shadow-md); }
+    @media (max-width: 768px) {
+      .main-tabs { justify-content: flex-start; }
+      .form-grid-3 { grid-template-columns: 1fr; }
+      .span-2, .span-3 { grid-column: span 1; }
+      .resumen-grid { grid-template-columns: 1fr; }
+      .header-badges { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="top-header" id="topHeader">
+  <div class="brand">
+    <div class="brand-icon"><i class="bi bi-kanban"></i></div>
+    <div>
+      <h1>Seguimiento de Proyectos Bancarios</h1>
+        <div class="sub">Gestión de Riesgo Operacional</div>
+    </div>
+  </div>
+  <div class="header-badges" id="headerBadges"></div>
+  <a class="top-back" href="index.html"><i class="bi bi-arrow-left"></i> Volver al Panel</a>
+</header>
+
+<nav class="main-tabs">
+  <button class="main-tab active" data-tab="captura" onclick="app.setTab('captura')"><i class="bi bi-pencil-square"></i> Captura Proyecto / Riesgos</button>
+  <button class="main-tab" data-tab="matriz" onclick="app.setTab('matriz')"><i class="bi bi-table"></i> Matriz de Seguimiento</button>
+  <button class="main-tab" data-tab="resumen" onclick="app.setTab('resumen')"><i class="bi bi-bar-chart-fill"></i> Resumen Ejecutivo</button>
+</nav>
+
+<main class="container-main">
+  <!-- ========================= CAPTURA ========================= -->
+  <section id="vistaCaptura" class="view-section active">
+    <div class="captura-layout">
+      <form id="formProyecto" onsubmit="event.preventDefault(); app.saveRisk(false);">
+        <input type="hidden" id="fProjectUid" value="">
+        <input type="hidden" id="fRiskUid" value="">
+
+        <!-- BLOQUE 1: PROYECTO -->
+        <div class="accordion-card abierto" id="block1">
+          <div class="accordion-header" onclick="app.toggleBlock(1)">
+            <span class="step-num" id="step1">1</span>
+            <div class="info">
+              <div class="title">Identificación del Proyecto</div>
+              <div class="preview" id="preview1">Selecciona uno existente o crea un proyecto nuevo</div>
+            </div>
+            <span class="badge-progress" id="badge1">0/4</span>
+          </div>
+          <div class="accordion-body">
+            <div class="selector-banner">
+              <label for="selProyectoExistente"><i class="bi bi-link-45deg"></i> Proyecto vinculado:</label>
+              <select id="selProyectoExistente" class="form-select form-select-sm" style="max-width:340px;" onchange="app.selectExistingProject(this.value)">
+                <option value="">+ Nuevo proyecto</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="app.startNewProject()">
+                <i class="bi bi-plus-lg"></i> Nuevo proyecto
+              </button>
+            </div>
+            <div class="form-grid-3">
+              <div class="field"><label>Código Proyecto <span class="req">*</span></label><input type="text" id="fProjectCode" required placeholder="Ej. PRY-PM"></div>
+              <div class="field span-2"><label>Nombre del Proyecto / Iniciativa <span class="req">*</span></label><input type="text" id="fProyecto" required placeholder="Ej. Pago Móvil"></div>
+              <div class="field span-2"><label>Líder / Owner <span class="req">*</span></label><input type="text" id="fLider" required placeholder="Ej. Canales Digitales / TI"></div>
+              <div class="field"><label>Fase Actual <span class="req">*</span></label><select id="fFase" required></select></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 2: RIESGO -->
+        <div class="accordion-card" id="block2">
+          <div class="accordion-header" onclick="app.toggleBlock(2)">
+            <span class="step-num" id="step2">2</span>
+            <div class="info">
+              <div class="title">Detalle del Riesgo <span class="badge bg-primary-subtle text-primary" id="lblActiveRiskCode">R001</span></div>
+              <div class="preview" id="preview2">Título, dominio, causa e impacto</div>
+            </div>
+            <span class="badge-progress" id="badge2">0/3</span>
+          </div>
+          <div class="accordion-body">
+            <div class="form-grid-3">
+              <div class="field"><label>Código Riesgo <span class="req">*</span></label><input type="text" id="fRiskCode" required placeholder="R001"></div>
+              <div class="field span-2"><label>Riesgo / Bloqueador <span class="req">*</span></label><input type="text" id="fRiesgo" required placeholder="Ej. Estructura de TI de Pago Móvil no cónsona"></div>
+              <div class="field"><label>Tipo de Riesgo / Dominio <span class="req">*</span></label><select id="fTipoRiesgo" required></select></div>
+              <div class="field span-2"><label>Causa</label><textarea id="fCausa" rows="2" placeholder="Ej. Mal diseño"></textarea></div>
+              <div class="field span-3"><label>Impacto</label><textarea id="fImpacto" rows="2" placeholder="Ej. No se están enrutando los pagos móviles"></textarea></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 3: EVALUACIÓN -->
+        <div class="accordion-card" id="block3">
+          <div class="accordion-header" onclick="app.toggleBlock(3)">
+            <span class="step-num" id="step3">3</span>
+            <div class="info">
+              <div class="title">Evaluación de Riesgo</div>
+              <div class="preview" id="preview3">Probabilidad × Impacto y criticidad</div>
+            </div>
+            <span class="badge-progress" id="badge3">0/2</span>
+          </div>
+          <div class="accordion-body">
+            <div class="form-grid-3">
+              <div class="field"><label>Probabilidad <span class="req">*</span></label><select id="fProbabilidad" required><option value="">—</option><option>Bajo</option><option>Medio</option><option>Alto</option></select></div>
+              <div class="field"><label>Impacto (nivel) <span class="req">*</span></label><select id="fImpactoTexto" required><option value="">—</option><option>Bajo</option><option>Medio</option><option>Alto</option></select></div>
+              <div class="field"><label>Criticidad</label><input type="text" id="fCriticidad" readonly></div>
+            </div>
+            <div class="eval-panel">
+              <div class="eval-item"><div class="lbl">P</div><div class="val" id="evalP">—</div></div>
+              <div class="eval-item"><div class="lbl">I</div><div class="val" id="evalI">—</div></div>
+              <div class="eval-item"><div class="lbl">P × I</div><div class="val" id="evalPI">—</div></div>
+              <div class="eval-item destacado"><div class="lbl">Criticidad</div><div class="val" id="evalCrit">—</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 4: CRONOGRAMA DEL PROYECTO -->
+        <div class="accordion-card" id="block4">
+          <div class="accordion-header" onclick="app.toggleBlock(4)">
+            <span class="step-num" id="step4">4</span>
+            <div class="info">
+              <div class="title">Cronograma y Avance del Proyecto</div>
+              <div class="preview" id="preview4">Fechas, % avance, desviación y estatus</div>
+            </div>
+            <span class="badge-progress" id="badge4">0/3</span>
+          </div>
+          <div class="accordion-body">
+            <div class="form-grid-3">
+              <div class="field"><label>Fecha Inicio <span class="req">*</span></label><input type="date" id="fFechaInicio" required></div>
+              <div class="field"><label>Fin Comprometido <span class="req">*</span></label><input type="date" id="fFechaComprometida" required></div>
+              <div class="field"><label>Fecha Final</label><input type="date" id="fFechaReal"></div>
+              <div class="field"><label>% Avance (0-100) <span class="req">*</span></label><input type="number" id="fAvance" min="0" max="100" required></div>
+              <div class="field"><label>Desviación (días)</label><input type="text" id="fDesviacion" readonly></div>
+              <div class="field"><label>Estatus</label><input type="text" id="fEstatus" readonly></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 5: MITIGACIÓN -->
+        <div class="accordion-card" id="block5">
+          <div class="accordion-header" onclick="app.toggleBlock(5)">
+            <span class="step-num" id="step5">5</span>
+            <div class="info">
+              <div class="title">Plan de Mitigación del Riesgo</div>
+              <div class="preview" id="preview5">Acción, responsable y escalamiento</div>
+            </div>
+            <span class="badge-progress" id="badge5">0/2</span>
+          </div>
+          <div class="accordion-body">
+            <div class="form-grid-3">
+              <div class="field"><label>Acción frente al Riesgo</label><select id="fAccion"></select></div>
+              <div class="field"><label>Responsable Mitigación</label><input type="text" id="fRespMitigacion"></div>
+              <div class="field"><label>Fecha Compromiso Acción</label><input type="date" id="fFechaCompromisoAccion"></div>
+              <div class="field span-2"><label>Plan de Mitigación</label><textarea id="fPlanMitigacion" rows="2"></textarea></div>
+              <div class="field"><label>¿Escalamiento?</label><select id="fRequiereEscalamiento"><option value="No">No</option><option value="Sí">Sí</option></select></div>
+              <div class="field span-3"><label>Evidencia / Observaciones</label><textarea id="fEvidencia" rows="2"></textarea></div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar-sticky">
+        <div class="side-card">
+          <h6>Vista previa</h6>
+          <div class="side-summary-item"><span>Proyecto</span><strong id="spProyecto">—</strong></div>
+          <div class="side-summary-item"><span>Riesgo</span><strong id="spRiskCode">—</strong></div>
+          <div class="side-summary-item"><span>Criticidad</span><span id="spCrit"><span class="crit-badge pend">Pendiente</span></span></div>
+          <div class="side-summary-item"><span>P × I</span><strong id="spPI">—</strong></div>
+          <div class="side-summary-item"><span>Avance</span><strong id="spAvance">—</strong></div>
+          <div class="side-summary-item"><span>Estatus</span><strong id="spEstatus">—</strong></div>
+        </div>
+
+        <div class="side-card">
+          <h6>
+            <span>Riesgos de este proyecto</span>
+            <span class="badge bg-secondary" id="sideRiskCount">0</span>
+          </h6>
+          <div class="risk-chip-list" id="sideRiskList">
+            <div class="small text-muted">Aún no hay riesgos guardados para este proyecto.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="app.prepareNextRiskForCurrentProject()">
+            <i class="bi bi-plus-circle"></i> Redactar nuevo riesgo
+          </button>
+        </div>
+
+        <div class="side-card">
+          <h6>Acciones</h6>
+          <button type="button" class="btn-action btn-save" onclick="app.saveRisk(true)">
+            <i class="bi bi-plus-square"></i> Guardar y agregar otro riesgo
+          </button>
+          <button type="button" class="btn-action btn-add-another" onclick="app.saveRisk(false)">
+            <i class="bi bi-check-circle"></i> <span id="btnSaveText">Guardar e ir a Matriz</span>
+          </button>
+          <button type="button" class="btn-action btn-secondary-soft" onclick="app.startNewProject()">
+            <i class="bi bi-arrow-counterclockwise"></i> Limpiar / Nuevo proyecto
+          </button>
+          <button type="button" class="btn-action btn-nav" onclick="app.setTab('matriz')">
+            <i class="bi bi-table"></i> Ver Matriz
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================= MATRIZ ========================= -->
+  <section id="vistaMatriz" class="view-section">
+    <div class="card-section">
+      <div class="matrix-toolbar">
+        <input type="text" id="filtroTexto" placeholder="Buscar proyecto, riesgo, líder..." class="form-control form-control-sm" style="max-width:240px;">
+        <select id="filtroCriticidad" class="form-select form-select-sm" style="max-width:165px;">
+          <option value="">Criticidad: todas</option><option>Alto</option><option>Medio</option><option>Bajo</option>
+        </select>
+        <select id="filtroEstatus" class="form-select form-select-sm" style="max-width:165px;">
+          <option value="">Estatus: todos</option><option>Completado</option><option>En Curso</option><option>Vencido</option><option>No Iniciado</option>
+        </select>
+        <select id="filtroFase" class="form-select form-select-sm" style="max-width:170px;"></select>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-primary active" id="btnModeFlat" onclick="app.setMatrixMode('flat')">Por Riesgo</button>
+          <button type="button" class="btn btn-outline-primary" id="btnModeGroup" onclick="app.setMatrixMode('grouped')">Agrupada por Proyecto</button>
+        </div>
+        <span class="ms-auto small text-muted" id="matrixCount"></span>
+      </div>
+
+      <div id="matrixFlatWrap" class="matrix-scroll">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Proyecto</th><th>Cód. Riesgo</th><th>Riesgo</th><th>Causa</th><th>Impacto</th><th>Dominio</th>
+              <th>P×I</th><th>Criticidad</th><th>Líder</th><th>Fase</th><th>Inicio</th><th>Fin Comp.</th>
+              <th>Fin Real</th><th>Desv.</th><th>% Avance</th><th>Estatus</th><th>Escalamiento</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="matrixTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="matrixGroupedWrap" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- ========================= RESUMEN ========================= -->
+  <section id="vistaResumen" class="view-section">
+    <div class="kpi-grid" id="resumenKpis"></div>
+    <div class="resumen-grid">
+      <div class="mini-card"><h6>Riesgos por Criticidad</h6><table class="mini-table" id="tblCriticidad"><tbody></tbody></table></div>
+      <div class="mini-card"><h6>Proyectos por Estatus</h6><table class="mini-table" id="tblEstatus"><tbody></tbody></table></div>
+    </div>
+    <div class="card-section text-center">
+      <h6>Mapa de Calor · Distribución de Riesgos (P × I)</h6>
+      <div class="heatmap" id="heatmapContainer"></div>
+      <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
+        <button class="btn btn-success btn-sm" onclick="app.exportExcel()"><i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel (2 hojas)</button>
+        <button class="btn btn-danger btn-sm" onclick="app.exportPDF()"><i class="bi bi-filetype-pdf"></i> Exportar PDF</button>
+        <button class="btn btn-outline-primary btn-sm" onclick="app.restoreSeed()"><i class="bi bi-arrow-counterclockwise"></i> Restaurar datos ejemplo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const CATALOGS = {
+  score: { Bajo: 1, Medio: 2, Alto: 3 },
+  domains: ["Tecnológico", "Operacional", "Mixto (Tec/Op)", "Regulatorio"],
+  phases: ["Análisis", "Desarrollo/Config.", "Pruebas (UAT)", "Paso a Prod.", "Estabilización"],
+  actions: ["Evitar el riesgo", "Mitigar el riesgo", "Transferir el riesgo", "Aceptar el riesgo"],
+  statuses: ["Completado", "En Curso", "Vencido", "No Iniciado"]
+};
+
+const SEED_PROJECTS = [
+  {
+    uid: "prj-pm",
+    codigo: "PRY-PM",
+    proyecto: "Pago Móvil",
+    lider: "Canales Digitales / TI",
+    fase: "Pruebas (UAT)",
+    fechaInicio: "2026-12-01",
+    fechaComprometida: "2026-12-30",
+    fechaReal: "2027-01-05",
+    avance: 0.65,
+    riesgos: [
+      {
+        uid: "rsk-pm-1",
+        codigo: "R001",
+        riesgo: "Estructura de TI de Pago Móvil no cónsona",
+        causa: "Mal diseño",
+        impacto: "No se están enrutando los pagos móviles",
+        tipoRiesgo: "Tecnológico",
+        probabilidad: "Alto",
+        impactoTexto: "Alto",
+        accion: "Mitigar el riesgo",
+        planMitigacion: "Rediseñar enrutamiento y balanceo en capa de servicios",
+        respMitigacion: "Arquitectura TI",
+        fechaCompromisoAccion: "2026-12-23",
+        requiereEscalamiento: "Sí",
+        evidencia: "Ticket #TI-901"
+      },
+      {
+        uid: "rsk-pm-2",
+        codigo: "R002",
+        riesgo: "Proceso de Pago Móvil no documentado",
+        causa: "Mesa de trabajo no planificada con el área",
+        impacto: "Procesos improvisados por las áreas",
+        tipoRiesgo: "Operacional",
+        probabilidad: "Medio",
+        impactoTexto: "Alto",
+        accion: "Mitigar el riesgo",
+        planMitigacion: "Convocar mesa técnica y documentar SOP oficial",
+        respMitigacion: "Operaciones / Riesgo Operacional",
+        fechaCompromisoAccion: "2026-12-27",
+        requiereEscalamiento: "No",
+        evidencia: "Minuta pendiente"
+      }
+    ]
+  },
+  {
+    uid: "prj-af",
+    codigo: "PRY-AF",
+    proyecto: "Actualización Plataforma de Antifraude",
+    lider: "TI / Seguridad de la Info.",
+    fase: "Pruebas (UAT)",
+    fechaInicio: "2026-12-10",
+    fechaComprometida: "2026-12-28",
+    fechaReal: "2027-01-05",
+    avance: 0.65,
+    riesgos: [
+      {
+        uid: "rsk-af-1",
+        codigo: "R001",
+        riesgo: "Latencia en respuesta de API en ambiente QA",
+        causa: "Timeout insuficiente y recursos compartidos",
+        impacto: "Retrasa el cierre de UAT y paso a producción",
+        tipoRiesgo: "Mixto (Tec/Op)",
+        probabilidad: "Alto",
+        impactoTexto: "Alto",
+        accion: "Evitar el riesgo",
+        planMitigacion: "Ajustar timeout y asignar servidor dedicado",
+        respMitigacion: "Infraestructura TI",
+        fechaCompromisoAccion: "2026-12-23",
+        requiereEscalamiento: "Sí",
+        evidencia: "Ticket #TI-882"
+      }
+    ]
+  }
+];
+
+const Domain = {
+  parseDateUTC(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  },
+  calcPI(p, i) {
+    const P = CATALOGS.score[p] || 0;
+    const I = CATALOGS.score[i] || 0;
+    return (P && I) ? P * I : 0;
+  },
+  calcCriticality(pi) {
+    if (!pi) return "";
+    if (pi <= 3) return "Bajo";
+    if (pi < 6) return "Medio";
+    return "Alto";
+  },
+  calcDeviation(comprometida, real) {
+    const c = this.parseDateUTC(comprometida);
+    const r = this.parseDateUTC(real);
+    if (!c || !r) return null;
+    return Math.round((r - c) / 86400000);
+  },
+  calcStatus(avance, comprometida, real) {
+    const a = Number(avance) || 0;
+    if (a >= 1) return "Completado";
+    const dev = this.calcDeviation(comprometida, real);
+    if (a > 0 && dev !== null && dev > 0) return "Vencido";
+    if (a > 0) return "En Curso";
+    return "No Iniciado";
+  },
+  nextRiskCode(project) {
+    const n = ((project?.riesgos || []).length) + 1;
+    return `R${String(n).padStart(3, "0")}`;
+  }
+};
+
+class LocalRepository {
+  constructor(key = "proyectos_riesgos_rel_v1") { this.key = key; }
+  async list() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.key) || "null");
+      if (Array.isArray(raw) && raw.length) return raw;
+    } catch {}
+    return structuredClone(SEED_PROJECTS);
+  }
+  async saveAll(projects) {
+    localStorage.setItem(this.key, JSON.stringify(projects));
+  }
+}
+
+const app = {
+  repo: new LocalRepository(),
+  projects: [],
+  matrixMode: "flat",
+  activeBlock: 1,
+
+  async init() {
+    this.syncStickyHeader();
+    this.populateSelects();
+    this.bindEvents();
+    this.projects = await this.repo.list();
+    await this.repo.saveAll(this.projects);
+    this.refreshProjectSelector();
+    this.startNewProject(false);
+    this.renderHeader();
+  },
+
+  syncStickyHeader() {
+    const header = document.getElementById("topHeader");
+    const update = () => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    update();
+    new ResizeObserver(update).observe(header);
+  },
+
+  populateSelects() {
+    const fill = (id, list, placeholder) => {
+      const el = document.getElementById(id);
+      el.innerHTML = placeholder ? `<option value="">${placeholder}</option>` : "";
+      list.forEach(v => el.append(new Option(v, v)));
+    };
+    fill("fFase", CATALOGS.phases, "— Seleccione —");
+    fill("fTipoRiesgo", CATALOGS.domains, "— Seleccione —");
+    fill("fAccion", CATALOGS.actions, "— Seleccione —");
+    fill("filtroFase", CATALOGS.phases, "Fase: todas");
+  },
+
+  bindEvents() {
+    [
+      "fProjectCode","fProyecto","fLider","fFase","fRiskCode","fRiesgo","fTipoRiesgo",
+      "fProbabilidad","fImpactoTexto","fFechaInicio","fFechaComprometida","fFechaReal",
+      "fAvance","fAccion","fRespMitigacion"
+    ].forEach(id => document.getElementById(id).addEventListener("input", () => this.syncEvalPreview()));
+
+    ["filtroTexto","filtroCriticidad","filtroEstatus","filtroFase"]
+      .forEach(id => document.getElementById(id).addEventListener("input", () => this.renderMatrix()));
+  },
+
+  refreshProjectSelector(selectedUid = "") {
+    const sel = document.getElementById("selProyectoExistente");
+    sel.innerHTML = `<option value="">+ Nuevo proyecto</option>`;
+    this.projects.forEach(p => {
+      sel.append(new Option(`${p.codigo} · ${p.proyecto} (${p.riesgos.length} riesgos)`, p.uid));
+    });
+    sel.value = selectedUid;
+  },
+
+  selectExistingProject(projectUid) {
+    if (!projectUid) return this.startNewProject(false);
+    const p = this.projects.find(x => x.uid === projectUid);
+    if (!p) return;
+    document.getElementById("fProjectUid").value = p.uid;
+    document.getElementById("fProjectCode").value = p.codigo;
+    document.getElementById("fProyecto").value = p.proyecto;
+    document.getElementById("fLider").value = p.lider;
+    document.getElementById("fFase").value = p.fase;
+    document.getElementById("fFechaInicio").value = p.fechaInicio || "";
+    document.getElementById("fFechaComprometida").value = p.fechaComprometida || "";
+    document.getElementById("fFechaReal").value = p.fechaReal || "";
+    document.getElementById("fAvance").value = Math.round((Number(p.avance) || 0) * 100);
+    this.prepareNextRiskForCurrentProject();
+    this.openBlock(2);
+  },
+
+  startNewProject(notify = true) {
+    document.getElementById("formProyecto").reset();
+    document.getElementById("fProjectUid").value = "";
+    document.getElementById("fRiskUid").value = "";
+    document.getElementById("fRiskCode").value = "R001";
+    document.getElementById("selProyectoExistente").value = "";
+    document.getElementById("btnSaveText").textContent = "Guardar e ir a Matriz";
+    this.renderSideRiskList();
+    this.syncEvalPreview();
+    this.openBlock(1);
+    if (notify) this.toast("Listo para registrar un nuevo proyecto");
+  },
+
+  prepareNextRiskForCurrentProject() {
+    const pUid = document.getElementById("fProjectUid").value;
+    const prj = this.projects.find(x => x.uid === pUid);
+    document.getElementById("fRiskUid").value = "";
+    ["fRiesgo","fTipoRiesgo","fCausa","fImpacto","fProbabilidad","fImpactoTexto","fAccion",
+     "fPlanMitigacion","fRespMitigacion","fFechaCompromisoAccion","fEvidencia"]
+      .forEach(id => { document.getElementById(id).value = ""; });
+    document.getElementById("fRequiereEscalamiento").value = "No";
+    document.getElementById("fRiskCode").value = Domain.nextRiskCode(prj);
+    document.getElementById("btnSaveText").textContent = "Guardar e ir a Matriz";
+    this.renderSideRiskList();
+    this.syncEvalPreview();
+    this.openBlock(2);
+  },
+
+  setTab(tab) {
+    document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".main-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+    document.getElementById("vista" + tab[0].toUpperCase() + tab.slice(1)).classList.add("active");
+    if (tab === "matriz") this.renderMatrix();
+    if (tab === "resumen") this.renderSummary();
+    if (tab === "captura") this.refreshProjectSelector(document.getElementById("fProjectUid").value);
+  },
+
+  toggleBlock(num) {
+    this.activeBlock = this.activeBlock === num ? 0 : num;
+    document.querySelectorAll(".accordion-card").forEach((c, i) => c.classList.toggle("abierto", i + 1 === this.activeBlock));
+  },
+
+  openBlock(num) {
+    this.activeBlock = num;
+    document.querySelectorAll(".accordion-card").forEach((c, i) => c.classList.toggle("abierto", i + 1 === num));
+  },
+
+  syncEvalPreview() {
+    const p = document.getElementById("fProbabilidad").value;
+    const i = document.getElementById("fImpactoTexto").value;
+    const pi = Domain.calcPI(p, i);
+    const crit = Domain.calcCriticality(pi);
+    const avancePct = Math.max(0, Math.min(100, Number(document.getElementById("fAvance").value) || 0));
+    const fc = document.getElementById("fFechaComprometida").value;
+    const fr = document.getElementById("fFechaReal").value;
+    const dev = Domain.calcDeviation(fc, fr);
+    const status = Domain.calcStatus(avancePct / 100, fc, fr);
+
+    document.getElementById("evalP").textContent = CATALOGS.score[p] || "—";
+    document.getElementById("evalI").textContent = CATALOGS.score[i] || "—";
+    document.getElementById("evalPI").textContent = pi || "—";
+    const elCrit = document.getElementById("evalCrit");
+    elCrit.textContent = crit || "—";
+    elCrit.className = "val" + (crit ? ` crit-${crit.toLowerCase()}` : "");
+    document.getElementById("fCriticidad").value = crit;
+    document.getElementById("fDesviacion").value = dev === null ? "" : (dev > 0 ? `+${dev}` : dev);
+    document.getElementById("fEstatus").value = status;
+
+    const rCode = document.getElementById("fRiskCode").value.trim() || "R001";
+    document.getElementById("lblActiveRiskCode").textContent = rCode;
+    document.getElementById("spProyecto").textContent = document.getElementById("fProyecto").value || "—";
+    document.getElementById("spRiskCode").textContent = rCode;
+    document.getElementById("spPI").textContent = pi || "—";
+    document.getElementById("spAvance").textContent = `${avancePct}%`;
+    document.getElementById("spEstatus").textContent = status;
+    document.getElementById("spCrit").innerHTML = crit
+      ? `<span class="crit-badge ${crit.toLowerCase()}">${crit}</span>`
+      : `<span class="crit-badge pend">Pendiente</span>`;
+
+    const checks = {
+      1: ["fProjectCode","fProyecto","fLider","fFase"],
+      2: ["fRiskCode","fRiesgo","fTipoRiesgo"],
+      3: ["fProbabilidad","fImpactoTexto"],
+      4: ["fFechaInicio","fFechaComprometida","fAvance"],
+      5: ["fAccion","fRespMitigacion"]
+    };
+    Object.entries(checks).forEach(([k, ids]) => {
+      const done = ids.filter(id => document.getElementById(id).value.trim() !== "").length;
+      const badge = document.getElementById("badge" + k);
+      const step = document.getElementById("step" + k);
+      badge.textContent = `${done}/${ids.length}`;
+      badge.classList.toggle("completo", done === ids.length);
+      step.classList.toggle("completo", done === ids.length);
+    });
+  },
+
+  renderSideRiskList() {
+    const pUid = document.getElementById("fProjectUid").value;
+    const rUid = document.getElementById("fRiskUid").value;
+    const prj = this.projects.find(x => x.uid === pUid);
+    const list = document.getElementById("sideRiskList");
+    const count = document.getElementById("sideRiskCount");
+    const riesgos = prj?.riesgos || [];
+    count.textContent = riesgos.length;
+    if (!riesgos.length) {
+      list.innerHTML = `<div class="small text-muted">Aún no hay riesgos guardados para este proyecto.</div>`;
+      return;
+    }
+    list.innerHTML = riesgos.map(r => {
+      const crit = Domain.calcCriticality(Domain.calcPI(r.probabilidad, r.impactoTexto)) || "Pend";
+      return `
+        <div class="risk-chip ${r.uid === rUid ? "activo" : ""}">
+          <div class="meta">
+            <div class="t">${this.esc(r.codigo)} · ${this.esc(r.riesgo)}</div>
+            <div class="s">${this.esc(r.tipoRiesgo || "—")} · ${crit}</div>
+          </div>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1" onclick="app.editRisk('${prj.uid}','${r.uid}')" title="Editar"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="app.deleteRisk('${prj.uid}','${r.uid}')" title="Eliminar"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  },
+
+  async saveRisk(keepAdding) {
+    const pCode = document.getElementById("fProjectCode").value.trim();
+    const pName = document.getElementById("fProyecto").value.trim();
+    const rCode = document.getElementById("fRiskCode").value.trim();
+    const rTitle = document.getElementById("fRiesgo").value.trim();
+    const prob = document.getElementById("fProbabilidad").value;
+    const imp = document.getElementById("fImpactoTexto").value;
+
+    if (!pCode || !pName) { this.openBlock(1); return this.toast("Completa código y nombre del proyecto", true); }
+    if (!rCode || !rTitle) { this.openBlock(2); return this.toast("Completa código y descripción del riesgo", true); }
+    if (!prob || !imp) { this.openBlock(3); return this.toast("Selecciona Probabilidad e Impacto", true); }
+
+    const pUidInput = document.getElementById("fProjectUid").value;
+    const rUidInput = document.getElementById("fRiskUid").value;
+
+    let prj = this.projects.find(p => (pUidInput && p.uid === pUidInput) || p.codigo === pCode);
+    const prjData = {
+      codigo: pCode,
+      proyecto: pName,
+      lider: document.getElementById("fLider").value.trim(),
+      fase: document.getElementById("fFase").value,
+      fechaInicio: document.getElementById("fFechaInicio").value,
+      fechaComprometida: document.getElementById("fFechaComprometida").value,
+      fechaReal: document.getElementById("fFechaReal").value,
+      avance: Math.max(0, Math.min(100, Number(document.getElementById("fAvance").value) || 0)) / 100
+    };
+
+    if (!prj) {
+      prj = { uid: `prj-${crypto.randomUUID?.() || Date.now()}`, ...prjData, riesgos: [] };
+      this.projects.push(prj);
+    } else {
+      Object.assign(prj, prjData);
+    }
+
+    const riskObj = {
+      uid: rUidInput || `rsk-${crypto.randomUUID?.() || Date.now()}`,
+      codigo: rCode,
+      riesgo: rTitle,
+      tipoRiesgo: document.getElementById("fTipoRiesgo").value,
+      causa: document.getElementById("fCausa").value.trim(),
+      impacto: document.getElementById("fImpacto").value.trim(),
+      probabilidad: prob,
+      impactoTexto: imp,
+      accion: document.getElementById("fAccion").value,
+      planMitigacion: document.getElementById("fPlanMitigacion").value.trim(),
+      respMitigacion: document.getElementById("fRespMitigacion").value.trim(),
+      fechaCompromisoAccion: document.getElementById("fFechaCompromisoAccion").value,
+      requiereEscalamiento: document.getElementById("fRequiereEscalamiento").value,
+      evidencia: document.getElementById("fEvidencia").value.trim()
+    };
+
+    const rIdx = prj.riesgos.findIndex(r => r.uid === riskObj.uid);
+    if (rIdx >= 0) prj.riesgos[rIdx] = riskObj;
+    else prj.riesgos.push(riskObj);
+
+    await this.repo.saveAll(this.projects);
+    this.refreshProjectSelector(prj.uid);
+    document.getElementById("fProjectUid").value = prj.uid;
+    this.renderHeader();
+    this.toast(`Guardado: ${prj.codigo} · ${riskObj.codigo}`);
+
+    if (keepAdding) {
+      this.prepareNextRiskForCurrentProject();
+    } else {
+      this.renderSideRiskList();
+      this.setTab("matriz");
+    }
+  },
+
+  editRisk(projectUid, riskUid) {
+    const p = this.projects.find(x => x.uid === projectUid);
+    const r = p?.riesgos.find(x => x.uid === riskUid);
+    if (!p || !r) return;
+
+    this.refreshProjectSelector(p.uid);
+    document.getElementById("fProjectUid").value = p.uid;
+    document.getElementById("fProjectCode").value = p.codigo;
+    document.getElementById("fProyecto").value = p.proyecto;
+    document.getElementById("fLider").value = p.lider;
+    document.getElementById("fFase").value = p.fase;
+    document.getElementById("fFechaInicio").value = p.fechaInicio || "";
+    document.getElementById("fFechaComprometida").value = p.fechaComprometida || "";
+    document.getElementById("fFechaReal").value = p.fechaReal || "";
+    document.getElementById("fAvance").value = Math.round((Number(p.avance) || 0) * 100);
+
+    document.getElementById("fRiskUid").value = r.uid;
+    document.getElementById("fRiskCode").value = r.codigo;
+    document.getElementById("fRiesgo").value = r.riesgo;
+    document.getElementById("fTipoRiesgo").value = r.tipoRiesgo || "";
+    document.getElementById("fCausa").value = r.causa || "";
+    document.getElementById("fImpacto").value = r.impacto || "";
+    document.getElementById("fProbabilidad").value = r.probabilidad || "";
+    document.getElementById("fImpactoTexto").value = r.impactoTexto || "";
+    document.getElementById("fAccion").value = r.accion || "";
+    document.getElementById("fPlanMitigacion").value = r.planMitigacion || "";
+    document.getElementById("fRespMitigacion").value = r.respMitigacion || "";
+    document.getElementById("fFechaCompromisoAccion").value = r.fechaCompromisoAccion || "";
+    document.getElementById("fRequiereEscalamiento").value = r.requiereEscalamiento || "No";
+    document.getElementById("fEvidencia").value = r.evidencia || "";
+
+    document.getElementById("btnSaveText").textContent = `Actualizar ${r.codigo}`;
+    this.renderSideRiskList();
+    this.syncEvalPreview();
+    this.setTab("captura");
+    this.openBlock(2);
+  },
+
+  async deleteRisk(projectUid, riskUid) {
+    const p = this.projects.find(x => x.uid === projectUid);
+    if (!p) return;
+    p.riesgos = p.riesgos.filter(r => r.uid !== riskUid);
+    await this.repo.saveAll(this.projects);
+    this.renderHeader();
+    this.renderSideRiskList();
+    this.renderMatrix();
+    this.toast("Riesgo eliminado");
+  },
+
+  flattenRisks() {
+    return this.projects.flatMap(p =>
+      (p.riesgos || []).map(r => ({
+        projectUid: p.uid,
+        projectCode: p.codigo,
+        proyecto: p.proyecto,
+        lider: p.lider,
+        fase: p.fase,
+        fechaInicio: p.fechaInicio,
+        fechaComprometida: p.fechaComprometida,
+        fechaReal: p.fechaReal,
+        avance: p.avance,
+        riskUid: r.uid,
+        riskCode: r.codigo,
+        ...r
+      }))
+    );
+  },
+
+  renderHeader() {
+    const flat = this.flattenRisks();
+    const altos = flat.filter(r => Domain.calcCriticality(Domain.calcPI(r.probabilidad, r.impactoTexto)) === "Alto").length;
+    const vencidos = this.projects.filter(p => Domain.calcStatus(p.avance, p.fechaComprometida, p.fechaReal) === "Vencido").length;
+    document.getElementById("headerBadges").innerHTML = `
+      <span class="header-badge">${this.projects.length} proyectos</span>
+      <span class="header-badge">${flat.length} riesgos</span>
+      <span class="header-badge alto">${altos} críticos</span>
+      <span class="header-badge vencido">${vencidos} vencidos</span>
+    `;
+  },
+
+  setMatrixMode(mode) {
+    this.matrixMode = mode;
+    document.getElementById("btnModeFlat").classList.toggle("active", mode === "flat");
+    document.getElementById("btnModeGroup").classList.toggle("active", mode === "grouped");
+    document.getElementById("matrixFlatWrap").style.display = mode === "flat" ? "block" : "none";
+    document.getElementById("matrixGroupedWrap").style.display = mode === "grouped" ? "block" : "none";
+    this.renderMatrix();
+  },
+
+  renderMatrix() {
+    const q = document.getElementById("filtroTexto").value.trim().toLowerCase();
+    const critF = document.getElementById("filtroCriticidad").value;
+    const estF = document.getElementById("filtroEstatus").value;
+    const faseF = document.getElementById("filtroFase").value;
+
+    const allFlat = this.flattenRisks();
+    const filtered = allFlat.filter(row => {
+      const crit = Domain.calcCriticality(Domain.calcPI(row.probabilidad, row.impactoTexto));
+      const est = Domain.calcStatus(row.avance, row.fechaComprometida, row.fechaReal);
+      if (q && ![row.projectCode, row.proyecto, row.riskCode, row.riesgo, row.causa, row.impacto, row.lider]
+        .some(v => String(v || "").toLowerCase().includes(q))) return false;
+      if (critF && crit !== critF) return false;
+      if (estF && est !== estF) return false;
+      if (faseF && row.fase !== faseF) return false;
+      return true;
+    });
+
+    document.getElementById("matrixCount").textContent = `${filtered.length} de ${allFlat.length} riesgos`;
+
+    if (this.matrixMode === "flat") {
+      document.getElementById("matrixTbody").innerHTML = filtered.map(r => {
+        const pi = Domain.calcPI(r.probabilidad, r.impactoTexto);
+        const crit = Domain.calcCriticality(pi);
+        const est = Domain.calcStatus(r.avance, r.fechaComprometida, r.fechaReal);
+        const dev = Domain.calcDeviation(r.fechaComprometida, r.fechaReal);
+        return `
+          <tr class="row-${crit.toLowerCase()}">
+            <td><strong>${this.esc(r.projectCode)}</strong><div class="small text-muted">${this.esc(r.proyecto)}</div></td>
+            <td><strong>${this.esc(r.riskCode)}</strong></td>
+            <td>${this.esc(r.riesgo)}</td>
+            <td>${this.esc(r.causa)}</td>
+            <td>${this.esc(r.impacto)}</td>
+            <td>${this.esc(r.tipoRiesgo)}</td>
+            <td class="text-center fw-bold">${pi || "—"}</td>
+            <td><span class="crit-badge ${crit.toLowerCase()}">${crit || "—"}</span></td>
+            <td>${this.esc(r.lider)}</td>
+            <td>${this.esc(r.fase)}</td>
+            <td>${this.esc(r.fechaInicio)}</td>
+            <td>${this.esc(r.fechaComprometida)}</td>
+            <td>${this.esc(r.fechaReal || "—")}</td>
+            <td class="text-center">${dev === null ? "—" : dev}</td>
+            <td class="text-center">${Math.round((Number(r.avance) || 0) * 100)}%</td>
+            <td><span class="badge-est ${est.toLowerCase().replace(/ /g, "")}">${est}</span></td>
+            <td class="text-center fw-bold">${this.esc(r.requiereEscalamiento)}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary" onclick="app.editRisk('${r.projectUid}','${r.riskUid}')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="app.deleteRisk('${r.projectUid}','${r.riskUid}')"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    } else {
+      const byProject = new Map();
+      filtered.forEach(r => {
+        if (!byProject.has(r.projectUid)) byProject.set(r.projectUid, []);
+        byProject.get(r.projectUid).push(r);
+      });
+      document.getElementById("matrixGroupedWrap").innerHTML = [...byProject.entries()].map(([pUid, risks]) => {
+        const p = this.projects.find(x => x.uid === pUid);
+        const est = Domain.calcStatus(p.avance, p.fechaComprometida, p.fechaReal);
+        return `
+          <div class="group-card">
+            <div class="group-head">
+              <div>
+                <div class="g-title">${this.esc(p.codigo)} · ${this.esc(p.proyecto)}</div>
+                <div class="small text-muted">${this.esc(p.lider)} · ${this.esc(p.fase)} · Avance ${Math.round(p.avance * 100)}% · <span class="badge-est ${est.toLowerCase().replace(/ /g, "")}">${est}</span></div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="app.selectExistingProject('${p.uid}'); app.setTab('captura');">
+                <i class="bi bi-plus-circle"></i> Agregar riesgo
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover mb-0" style="font-size:0.8rem;">
+                <thead class="table-light"><tr><th>Cód.</th><th>Riesgo</th><th>Causa</th><th>Impacto</th><th>P×I</th><th>Criticidad</th><th>Acciones</th></tr></thead>
+                <tbody>
+                  ${risks.map(r => {
+                    const pi = Domain.calcPI(r.probabilidad, r.impactoTexto);
+                    const crit = Domain.calcCriticality(pi);
+                    return `<tr>
+                      <td><strong>${this.esc(r.riskCode)}</strong></td>
+                      <td>${this.esc(r.riesgo)}</td>
+                      <td>${this.esc(r.causa)}</td>
+                      <td>${this.esc(r.impacto)}</td>
+                      <td>${pi}</td>
+                      <td><span class="crit-badge ${crit.toLowerCase()}">${crit}</span></td>
+                      <td>
+                        <button class="btn btn-sm btn-outline-primary py-0" onclick="app.editRisk('${p.uid}','${r.riskUid}')"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger py-0" onclick="app.deleteRisk('${p.uid}','${r.riskUid}')"><i class="bi bi-trash"></i></button>
+                      </td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="text-center text-muted py-4">Sin resultados para los filtros seleccionados.</div>`;
+    }
+  },
+
+  renderSummary() {
+    const flat = this.flattenRisks();
+    const totalP = this.projects.length;
+    const totalR = flat.length;
+    const altos = flat.filter(r => Domain.calcCriticality(Domain.calcPI(r.probabilidad, r.impactoTexto)) === "Alto").length;
+    const avg = totalP ? Math.round((this.projects.reduce((s, p) => s + (Number(p.avance) || 0), 0) / totalP) * 100) : 0;
+
+    document.getElementById("resumenKpis").innerHTML = `
+      <div class="kpi"><div class="small text-muted">Proyectos Únicos</div><div class="kpi-value">${totalP}</div></div>
+      <div class="kpi"><div class="small text-muted">Riesgos Registrados</div><div class="kpi-value">${totalR}</div></div>
+      <div class="kpi"><div class="small text-muted">Riesgos Críticos (Alto)</div><div class="kpi-value text-danger">${altos}</div></div>
+      <div class="kpi"><div class="small text-muted">Avance Prom. Proyectos</div><div class="kpi-value">${avg}%</div></div>
+    `;
+
+    const critCount = { Alto: 0, Medio: 0, Bajo: 0 };
+    flat.forEach(r => { const c = Domain.calcCriticality(Domain.calcPI(r.probabilidad, r.impactoTexto)); if (c) critCount[c]++; });
+    document.querySelector("#tblCriticidad tbody").innerHTML = Object.entries(critCount)
+      .map(([k, v]) => `<tr><td><span class="crit-badge ${k.toLowerCase()}">${k}</span></td><td class="text-end fw-bold">${v}</td></tr>`).join("");
+
+    const estCount = Object.fromEntries(CATALOGS.statuses.map(s => [s, 0]));
+    this.projects.forEach(p => estCount[Domain.calcStatus(p.avance, p.fechaComprometida, p.fechaReal)]++);
+    document.querySelector("#tblEstatus tbody").innerHTML = Object.entries(estCount)
+      .map(([k, v]) => `<tr><td>${k}</td><td class="text-end fw-bold">${v}</td></tr>`).join("");
+
+    const probs = ["Alto", "Medio", "Bajo"], imps = ["Bajo", "Medio", "Alto"];
+    let hm = `<div></div>` + imps.map(i => `<div class="text-center small fw-bold">I: ${i}</div>`).join("");
+    probs.forEach(p => {
+      hm += `<div class="d-flex align-items-center small fw-bold">P: ${p}</div>`;
+      imps.forEach(i => {
+        const c = flat.filter(x => x.probabilidad === p && x.impactoTexto === i).length;
+        const crit = Domain.calcCriticality(Domain.calcPI(p, i)).toLowerCase();
+        hm += `<div class="hm-cell ${crit} ${c === 0 ? "cero" : ""}">${c}</div>`;
+      });
+    });
+    document.getElementById("heatmapContainer").innerHTML = hm;
+  },
+
+  exportExcel() {
+    const wb = XLSX.utils.book_new();
+    const wsProyectos = XLSX.utils.json_to_sheet(this.projects.map(p => ({
+      Codigo: p.codigo,
+      Proyecto: p.proyecto,
+      Lider: p.lider,
+      Fase: p.fase,
+      FechaInicio: p.fechaInicio,
+      FinComprometido: p.fechaComprometida,
+      FinReal: p.fechaReal,
+      AvancePct: Math.round((Number(p.avance) || 0) * 100),
+      Estatus: Domain.calcStatus(p.avance, p.fechaComprometida, p.fechaReal),
+      TotalRiesgos: p.riesgos.length
+    })));
+    const wsRiesgos = XLSX.utils.json_to_sheet(this.flattenRisks().map(r => ({
+      CodigoProyecto: r.projectCode,
+      Proyecto: r.proyecto,
+      CodigoRiesgo: r.riskCode,
+      Riesgo: r.riesgo,
+      Causa: r.causa,
+      Impacto: r.impacto,
+      Dominio: r.tipoRiesgo,
+      Probabilidad: r.probabilidad,
+      ImpactoNivel: r.impactoTexto,
+      PI: Domain.calcPI(r.probabilidad, r.impactoTexto),
+      Criticidad: Domain.calcCriticality(Domain.calcPI(r.probabilidad, r.impactoTexto)),
+      Accion: r.accion,
+      PlanMitigacion: r.planMitigacion,
+      Responsable: r.respMitigacion,
+      Escalamiento: r.requiereEscalamiento
+    })));
+    XLSX.utils.book_append_sheet(wb, wsProyectos, "Proyectos");
+    XLSX.utils.book_append_sheet(wb, wsRiesgos, "Riesgos_Detalle");
+    XLSX.writeFile(wb, `Seguimiento_Proyectos_Riesgos_${new Date().toISOString().slice(0,10)}.xlsx`);
+    this.toast("Excel exportado (2 hojas)");
+  },
+
+  exportPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "landscape" });
+    doc.autoTable({
+      head: [["Proyecto", "Riesgo", "Dominio", "P×I", "Criticidad", "Estatus"]],
+      body: this.flattenRisks().map(r => {
+        const pi = Domain.calcPI(r.probabilidad, r.impactoTexto);
+        return [
+          `${r.projectCode} · ${r.proyecto}`,
+          `${r.riskCode} · ${r.riesgo}`,
+          r.tipoRiesgo,
+          pi,
+          Domain.calcCriticality(pi),
+          Domain.calcStatus(r.avance, r.fechaComprometida, r.fechaReal)
+        ];
+      }),
+      styles: { fontSize: 8 }
+    });
+    doc.save(`Seguimiento_Proyectos_Riesgos_${new Date().toISOString().slice(0,10)}.pdf`);
+    this.toast("PDF exportado");
+  },
+
+  async restoreSeed() {
+    this.projects = structuredClone(SEED_PROJECTS);
+    await this.repo.saveAll(this.projects);
+    this.refreshProjectSelector();
+    this.renderHeader();
+    this.renderSummary();
+    this.toast("Datos de ejemplo restaurados");
+  },
+
+  esc(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  },
+
+  toast(msg, err = false) {
+    const el = document.createElement("div");
+    el.className = "toast-msg";
+    if (err) el.style.background = "#dc2626";
+    el.textContent = msg;
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+};
+
+document.addEventListener("DOMContentLoaded", () => app.init());
+</script>
+</body>
+</html>

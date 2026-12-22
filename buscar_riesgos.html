@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscador de Riesgos Operacionales</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Iconos Bootstrap -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <!-- Librerías para exportar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2e5077;
+      --bg-body: #f4f6f9;
+      --border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --white: #ffffff;
+
+      --risk-bajo: #38b000;
+      --risk-medio: #ffd60a;
+      --risk-medioalto: #ff8c00;
+      --risk-alto: #d90429;
+      --risk-muyalto: #8b0000;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); margin: 0; }
+
+    /* Listón superior azul */
+    .top-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 1040;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.16);
+    }
+    .top-header .brand { display: flex; align-items: center; gap: 12px; }
+    .top-header .brand-icon { font-size: 1.5rem; color: #93c5fd; }
+    .top-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+    .top-header .sub { font-size: 0.82rem; color: rgba(255,255,255,0.8); }
+    .top-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.1);
+      color: white; font-size: 0.84rem; font-weight: 600;
+      text-decoration: none; white-space: nowrap;
+    }
+    .top-back:hover { background: rgba(255,255,255,0.22); color: white; }
+
+    .container-main { max-width: 1480px; margin: 22px auto; padding: 0 20px 60px; }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi {
+      background: white; border-radius: 12px; padding: 16px 18px;
+      border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-top: 3px; line-height: 1.15; }
+    .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 3px; }
+    .kpi.alto { border-left-color: var(--risk-alto); }
+    .kpi.alto .kpi-value { color: #991b1b; }
+    .kpi.medio { border-left-color: var(--risk-medioalto); }
+    .kpi.medio .kpi-value { color: #92400e; }
+    .kpi.bajo { border-left-color: var(--risk-bajo); }
+    .kpi.bajo .kpi-value { color: #166534; }
+
+    /* Filtros */
+    .search-card {
+      background: white; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      padding: 20px 22px; margin-bottom: 18px;
+    }
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .filter-field label {
+      display: block; font-size: 0.75rem; color: var(--text-muted);
+      font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px;
+    }
+    .filter-field select, .filter-field input {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.85rem; background: #f8fafc; outline: none;
+    }
+    .filter-field select:focus, .filter-field input:focus {
+      border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(30,58,95,0.1);
+    }
+
+    .search-actions {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e0f2fe; color: #075985;
+      font-size: 0.78rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 16px;
+    }
+    .btn-clear-filters {
+      background: #fee2e2; color: #991b1b; border: none;
+      border-radius: 8px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-clear-filters:hover { background: #fecaca; }
+    .btn-export-excel {
+      background: #217346; color: white; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-export-excel:hover { background: #195c39; }
+    .btn-export-pdf {
+      background: #b42332; color: white; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-export-pdf:hover { background: #921c29; }
+
+    /* Tabla */
+    .table-card {
+      background: white; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.05); overflow: hidden;
+    }
+    .table-scroll { overflow-x: auto; }
+    table.risk-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    table.risk-table th {
+      background: #f8fafc; padding: 11px 10px;
+      text-align: left; color: var(--primary);
+      border-bottom: 2px solid var(--border);
+      font-weight: 700; white-space: nowrap;
+      cursor: pointer; user-select: none;
+    }
+    table.risk-table th:hover { background: #eef2f6; }
+    table.risk-table th .sort-icon { font-size: 0.7rem; color: #94a3b8; margin-left: 4px; }
+    table.risk-table td {
+      padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    table.risk-table tbody tr:hover { background: #f8fafc; }
+    .col-narrow { white-space: nowrap; }
+    .badge-crit {
+      padding: 3px 9px; border-radius: 12px; font-size: 0.74rem; font-weight: 700;
+      display: inline-block; white-space: nowrap;
+    }
+    .badge-bajo { background: #d4edda; color: #155724; }
+    .badge-medio { background: #fff3cd; color: #856404; }
+    .badge-medioalto { background: #ffe5d0; color: #9c4221; }
+    .badge-alto { background: #f8d7da; color: #721c24; }
+    .badge-muyalto { background: #721c24; color: white; }
+
+    .btn-view {
+      padding: 6px 11px; border: 1px solid var(--primary); border-radius: 6px;
+      background: white; color: var(--primary); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-view:hover { background: var(--primary); color: white; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+    .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 10px; display: block; }
+    .empty-state h4 { font-size: 1.05rem; color: var(--primary); margin-bottom: 6px; }
+    .empty-state p { font-size: 0.88rem; margin-bottom: 14px; }
+
+    /* Modal detalle */
+    .modal-header.detail-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+    }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .detail-item {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+    }
+    .detail-item .lbl { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 3px; }
+    .detail-item .val { font-size: 0.88rem; color: #1e293b; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .detail-section-title {
+      font-size: 0.8rem; color: var(--primary); font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin: 14px 0 8px; padding-left: 8px; border-left: 3px solid var(--primary);
+    }
+
+    @media (max-width: 768px) {
+      .top-header { padding: 12px 16px; flex-wrap: wrap; }
+      .top-header h1 { font-size: 1.05rem; }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="brand">
+      <i class="bi bi-search brand-icon"></i>
+      <div>
+        <h1>Historial de Riesgos Operacionales</h1>
+        <div class="sub">Consulta y filtrado de los riesgos registrados en la Matriz</div>
+      </div>
+    </div>
+    <a class="top-back" href="matriz.html">
+      <i class="bi bi-arrow-left"></i> Volver al Panel
+    </a>
+  </header>
+
+  <main class="container-main">
+
+    <!-- KPIs DINÁMICOS -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- FILTROS (SIN BARRA DE TEXTO LIBRE) -->
+    <section class="search-card">
+      <div class="filters-grid">
+        <div class="filter-field">
+          <label>Criticidad Inherente</label>
+          <select id="filtroCriticidad">
+            <option value="">Todas</option>
+            <option>Bajo</option><option>Medio</option><option>Medio Alto</option>
+            <option>Alto</option><option>Muy Alto</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label>Proceso</label>
+          <select id="filtroProceso"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Estado</label>
+          <select id="filtroEstado">
+            <option value="">Todos</option>
+            <option value="IDENTIFIED">Identificado</option>
+            <option value="ASSESSED">Evaluado</option>
+            <option value="TREATED">Tratado</option>
+            <option value="MONITORED">Monitoreado</option>
+            <option value="CLOSED">Cerrado</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label>Factor de Riesgo</label>
+          <select id="filtroFactor"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Categoría BIS Nivel I</label>
+          <select id="filtroCategoriaI"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Score mínimo inherente</label>
+          <input type="number" id="filtroScoreMin" min="0" max="25" step="1" placeholder="0">
+        </div>
+        <div class="filter-field">
+          <label>Score máximo inherente</label>
+          <input type="number" id="filtroScoreMax" min="0" max="25" step="1" placeholder="25">
+        </div>
+      </div>
+
+      <div class="search-actions">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+          <span class="chip" id="chipContador"><i class="bi bi-list-ul"></i> <span id="lblContador">0</span> resultados</span>
+          <button type="button" class="btn-clear-filters" onclick="limpiarFiltros()">
+            <i class="bi bi-x-circle"></i> Limpiar filtros
+          </button>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-export-excel" onclick="exportarExcel()">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+          </button>
+          <button type="button" class="btn-export-pdf" onclick="exportarPDF()">
+            <i class="bi bi-filetype-pdf"></i> Exportar PDF
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABLA DE RESULTADOS -->
+    <section class="table-card">
+      <div class="table-scroll">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th onclick="ordenarPor('ref')" class="col-narrow">Ref <span class="sort-icon" id="sort-ref">▾</span></th>
+              <th onclick="ordenarPor('proceso')">Proceso <span class="sort-icon" id="sort-proceso"></span></th>
+              <th onclick="ordenarPor('situacionRiesgo')">Situación de Riesgo <span class="sort-icon" id="sort-situacionRiesgo"></span></th>
+              <th onclick="ordenarPor('factorRiesgo')" class="col-narrow">Factor <span class="sort-icon" id="sort-factorRiesgo"></span></th>
+              <th onclick="ordenarPor('categoriaNivelI')" class="col-narrow">Cat. BIS I <span class="sort-icon" id="sort-categoriaNivelI"></span></th>
+              <th onclick="ordenarPor('impacto')" class="col-narrow">Impacto <span class="sort-icon" id="sort-impacto"></span></th>
+              <th onclick="ordenarPor('posibilidad')" class="col-narrow">Posibilidad <span class="sort-icon" id="sort-posibilidad"></span></th>
+              <th onclick="ordenarPor('_scoreInh')" class="col-narrow">Crit. Inherente <span class="sort-icon" id="sort-_scoreInh"></span></th>
+              <th onclick="ordenarPor('_scoreRes')" class="col-narrow">Crit. Residual <span class="sort-icon" id="sort-_scoreRes"></span></th>
+              <th onclick="ordenarPor('responsablePlan')" class="col-narrow">Responsable <span class="sort-icon" id="sort-responsablePlan"></span></th>
+              <th onclick="ordenarPor('status')" class="col-narrow">Estado <span class="sort-icon" id="sort-status"></span></th>
+              <th class="col-narrow">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyRiesgos">
+            <tr><td colspan="12"><div class="empty-state"><i class="bi bi-inboxes"></i><h4>Cargando riesgos...</h4></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DETALLE -->
+  <div class="modal fade" id="modalDetalleRiesgo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header detail-header">
+          <h5 class="modal-title" id="modalDetalleTitulo">Detalle del riesgo</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body" id="modalDetalleBody"></div>
+        <div class="modal-footer">
+          <a class="btn btn-outline-primary btn-sm" id="btnEditarEnMatriz" href="#">
+            <i class="bi bi-pencil-square"></i> Editar en Matriz
+          </a>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "riesgos_v4";
+    const NIVELES = { "Bajo": 1, "Medio": 2, "Medio Alto": 3, "Alto": 4, "Muy Alto": 5 };
+
+    let riesgos = [];
+    let filtrados = [];
+    let ordenActual = { campo: "ref", dir: "asc" };
+
+    function criticidadTexto(n) {
+      if (n <= 2) return "Bajo";
+      if (n <= 5) return "Medio";
+      if (n <= 14) return "Medio Alto";
+      if (n <= 16) return "Alto";
+      return "Muy Alto";
+    }
+
+    function getScoreInherente(r) {
+      const i = NIVELES[r.impacto] || 0;
+      const p = NIVELES[r.posibilidad] || 0;
+      return i * p;
+    }
+
+    function getScoreResidual(r) {
+      const i = NIVELES[r.impacto] || 0;
+      const p = NIVELES[r.posibilidad] || 0;
+      if (!i || !p) return 0;
+      const iRes = Math.max(1, i - (parseFloat(r.valorControlImpacto) || 0));
+      const pRes = Math.max(1, p - (parseFloat(r.valorControlPosibilidad) || 0));
+      return iRes * pRes;
+    }
+
+    function cargarRiesgos() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        riesgos = data ? JSON.parse(data) : [];
+      } catch (e) {
+        riesgos = [];
+      }
+      riesgos.forEach(r => {
+        r._scoreInh = getScoreInherente(r);
+        r._scoreRes = getScoreResidual(r);
+        r._critInh = criticidadTexto(r._scoreInh);
+        r._critRes = criticidadTexto(r._scoreRes);
+      });
+    }
+
+    function llenarSelect(id, items) {
+      const sel = document.getElementById(id);
+      const actual = sel.value;
+      sel.innerHTML = `<option value="">Todos</option>` +
+        items.map(v => `<option value="${v}">${v}</option>`).join("");
+      if (items.includes(actual)) sel.value = actual;
+    }
+
+    function poblarFiltros() {
+      const procesos = [...new Set(riesgos.map(r => r.proceso).filter(Boolean))].sort();
+      const factores = [...new Set(riesgos.map(r => r.factorRiesgo).filter(Boolean))].sort();
+      const cats = [...new Set(riesgos.map(r => r.categoriaNivelI).filter(Boolean))].sort();
+      llenarSelect("filtroProceso", procesos);
+      llenarSelect("filtroFactor", factores);
+      llenarSelect("filtroCategoriaI", cats);
+    }
+
+    function aplicarFiltros() {
+      const fCrit = document.getElementById("filtroCriticidad").value;
+      const fProc = document.getElementById("filtroProceso").value;
+      const fEstado = document.getElementById("filtroEstado").value;
+      const fFactor = document.getElementById("filtroFactor").value;
+      const fCat = document.getElementById("filtroCategoriaI").value;
+      const fMin = parseFloat(document.getElementById("filtroScoreMin").value);
+      const fMax = parseFloat(document.getElementById("filtroScoreMax").value);
+
+      filtrados = riesgos.filter(r => {
+        if (fCrit && r._critInh !== fCrit) return false;
+        if (fProc && r.proceso !== fProc) return false;
+        if (fEstado && r.status !== fEstado) return false;
+        if (fFactor && r.factorRiesgo !== fFactor) return false;
+        if (fCat && r.categoriaNivelI !== fCat) return false;
+        if (!isNaN(fMin) && r._scoreInh < fMin) return false;
+        if (!isNaN(fMax) && r._scoreInh > fMax) return false;
+        return true;
+      });
+
+      ordenarLista();
+      renderKPIs();
+      renderTabla();
+      document.getElementById("lblContador").textContent = filtrados.length;
+    }
+
+    function ordenarLista() {
+      const { campo, dir } = ordenActual;
+      const mult = dir === "asc" ? 1 : -1;
+      filtrados.sort((a, b) => {
+        const va = a[campo], vb = b[campo];
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * mult;
+        return String(va || "").localeCompare(String(vb || ""), "es") * mult;
+      });
+    }
+
+    window.ordenarPor = function(campo) {
+      if (ordenActual.campo === campo) {
+        ordenActual.dir = ordenActual.dir === "asc" ? "desc" : "asc";
+      } else {
+        ordenActual = { campo, dir: "asc" };
+      }
+      document.querySelectorAll(".sort-icon").forEach(s => s.textContent = "");
+      const icon = document.getElementById("sort-" + campo);
+      if (icon) icon.textContent = ordenActual.dir === "asc" ? "▴" : "▾";
+      aplicarFiltros();
+    };
+
+    function renderKPIs() {
+      const total = filtrados.length;
+      const altos = filtrados.filter(r => ["Alto","Muy Alto"].includes(r._critInh)).length;
+      const altosRes = filtrados.filter(r => ["Alto","Muy Alto"].includes(r._critRes)).length;
+      const promedio = total > 0 ? (filtrados.reduce((s,r)=>s+r._scoreInh,0)/total).toFixed(1) : "0";
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Riesgos encontrados</div>
+          <div class="kpi-value">${total}</div>
+          <div class="kpi-sub">de ${riesgos.length} registrados</div>
+        </div>
+        <div class="kpi alto">
+          <div class="kpi-label">Críticos Inherentes</div>
+          <div class="kpi-value">${altos}</div>
+          <div class="kpi-sub">Alto + Muy Alto</div>
+        </div>
+        <div class="kpi medio">
+          <div class="kpi-label">Críticos Residuales</div>
+          <div class="kpi-value">${altosRes}</div>
+          <div class="kpi-sub">Después de controles</div>
+        </div>
+        <div class="kpi bajo">
+          <div class="kpi-label">Score Promedio Inherente</div>
+          <div class="kpi-value">${promedio}</div>
+          <div class="kpi-sub">Escala 1–25</div>
+        </div>
+      `;
+    }
+
+    function badgeCrit(txt) {
+      const cls = "badge-" + txt.replace(/ /g, "").toLowerCase();
+      return `<span class="badge-crit ${cls}">${txt}</span>`;
+    }
+
+    function estadoBadge(status) {
+      const map = {
+        IDENTIFIED: "Identificado",
+        ASSESSED: "Evaluado",
+        TREATED: "Tratado",
+        MONITORED: "Monitoreado",
+        CLOSED: "Cerrado"
+      };
+      return map[status] || status || "—";
+    }
+
+    function renderTabla() {
+      const tbody = document.getElementById("tbodyRiesgos");
+      if (riesgos.length === 0) {
+        tbody.innerHTML = `
+          <tr><td colspan="12">
+            <div class="empty-state">
+              <i class="bi bi-inboxes"></i>
+              <h4>No hay riesgos registrados aún</h4>
+              <p>Registra riesgos en el módulo de Matriz de Riesgo Operacional para poder buscarlos aquí.</p>
+              <a href="matriz.html" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle"></i> Ir a la Matriz
+              </a>
+            </div>
+          </td></tr>`;
+        return;
+      }
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `
+          <tr><td colspan="12">
+            <div class="empty-state">
+              <i class="bi bi-search"></i>
+              <h4>Sin resultados</h4>
+              <p>No hay riesgos que coincidan con los filtros aplicados.</p>
+              <button class="btn btn-outline-secondary btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
+            </div>
+          </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map((r) => {
+        const realIndex = riesgos.indexOf(r);
+        return `
+          <tr>
+            <td class="col-narrow"><strong>${r.ref || "—"}</strong></td>
+            <td>${r.proceso || "—"}</td>
+            <td style="max-width:280px;">${(r.situacionRiesgo || "").substring(0,100)}${(r.situacionRiesgo||"").length>100?"...":""}</td>
+            <td class="col-narrow">${r.factorRiesgo || "—"}</td>
+            <td class="col-narrow"><small>${r.categoriaNivelI || "—"}</small></td>
+            <td class="col-narrow">${r.impacto || "—"}</td>
+            <td class="col-narrow">${r.posibilidad || "—"}</td>
+            <td class="col-narrow">${badgeCrit(r._critInh)} <small>(${r._scoreInh})</small></td>
+            <td class="col-narrow">${badgeCrit(r._critRes)} <small>(${r._scoreRes})</small></td>
+            <td class="col-narrow">${r.responsablePlan || "—"}</td>
+            <td class="col-narrow"><small>${estadoBadge(r.status)}</small></td>
+            <td class="col-narrow">
+              <button class="btn-view" onclick="verDetalle(${realIndex})">
+                <i class="bi bi-eye"></i> Ver ficha
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    window.verDetalle = function(index) {
+      const r = riesgos[index];
+      if (!r) return;
+
+      document.getElementById("modalDetalleTitulo").textContent =
+        `Riesgo ${r.ref || ""} · ${r.proceso || ""}`;
+
+      const item = (lbl, val) =>
+        `<div class="detail-item"><div class="lbl">${lbl}</div><div class="val">${val === undefined || val === null || val === "" ? "No informado" : val}</div></div>`;
+
+      document.getElementById("modalDetalleBody").innerHTML = `
+        <div class="detail-section-title">Identificación</div>
+        <div class="detail-grid">
+          ${item("Ref", r.ref)}
+          ${item("Fecha identificación", r.fechaIdentificacion)}
+          ${item("Proceso", r.proceso)}
+          ${item("Etapa del proceso", r.etapaProceso)}
+          ${item("Área que gestiona", r.areaGestiona)}
+          ${item("Unidad 2da línea", r.unidad2daLinea)}
+          ${item("Unidad 1ra línea", r.unidad1raLinea)}
+          ${item("Estado", estadoBadge(r.status))}
+        </div>
+
+        <div class="detail-section-title">Descripción del riesgo</div>
+        ${item("Situación de riesgo", r.situacionRiesgo)}
+        ${item("Posibles causas", r.posiblesCausas)}
+        ${item("Posibles impactos", r.posiblesImpactos)}
+
+        <div class="detail-section-title">Categorización BIS</div>
+        <div class="detail-grid">
+          ${item("Factor de riesgo", r.factorRiesgo)}
+          ${item("Categoría Nivel I", r.categoriaNivelI)}
+          ${item("Categoría Nivel II", r.categoriaNivelII)}
+          ${item("Categoría Nivel III", r.categoriaNivelIII)}
+          ${item("Tipo de impacto", r.tipoImpacto)}
+        </div>
+
+        <div class="detail-section-title">Evaluación Inherente</div>
+        <div class="detail-grid">
+          ${item("Impacto", r.impacto)}
+          ${item("Posibilidad", r.posibilidad)}
+          ${item("Score Inherente", `<strong>${r._scoreInh}</strong> · ${badgeCrit(r._critInh)}`)}
+        </div>
+
+        <div class="detail-section-title">Control y Evaluación Residual</div>
+        <div class="detail-grid">
+          ${item("¿Existe control?", r.control)}
+          ${item("Responsable", r.responsable)}
+          ${item("Tipo de control", r.tipoControl)}
+          ${item("Método de control", r.metodoControl)}
+          ${item("Valor control impacto", r.valorControlImpacto)}
+          ${item("Valor control posibilidad", r.valorControlPosibilidad)}
+          ${item("Score Residual", `<strong>${r._scoreRes}</strong> · ${badgeCrit(r._critRes)}`)}
+        </div>
+        ${item("Descripción del control", r.descripcionControl)}
+
+        <div class="detail-section-title">Plan de Mitigación</div>
+        <div class="detail-grid">
+          ${item("Acción", r.accion)}
+          ${item("Responsable plan", r.responsablePlan)}
+          ${item("Porcentaje avance", r.porcentajeAvance)}
+          ${item("Fecha inicio", r.fechaInicio)}
+          ${item("Última actualización", r.fechaActualizacion)}
+          ${item("Fecha fin", r.fechaFin)}
+        </div>
+        ${item("Propuesta de plan", r.propuestaPlanMitigacion)}
+        ${item("Plan ejecutado", r.planMitigacion)}
+      `;
+
+      document.getElementById("btnEditarEnMatriz").href = "matriz.html?edit=" + encodeURIComponent(r.id || "");
+
+      new bootstrap.Modal(document.getElementById("modalDetalleRiesgo")).show();
+    };
+
+    window.limpiarFiltros = function() {
+      document.getElementById("filtroCriticidad").value = "";
+      document.getElementById("filtroProceso").value = "";
+      document.getElementById("filtroEstado").value = "";
+      document.getElementById("filtroFactor").value = "";
+      document.getElementById("filtroCategoriaI").value = "";
+      document.getElementById("filtroScoreMin").value = "";
+      document.getElementById("filtroScoreMax").value = "";
+      aplicarFiltros();
+    };
+
+    // =========================================
+    // EXPORTACIONES
+    // =========================================
+    function descargarCSV(filename, filas) {
+      const csv = filas.map(f => f.map(cel => `"${String(cel ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.exportarExcel = function() {
+      if (filtrados.length === 0) { alert("No hay resultados para exportar."); return; }
+      const cabeceras = [
+        "Ref","Proceso","Etapa","Área","Situación de Riesgo","Posibles Causas","Posibles Impactos",
+        "Factor","Cat. BIS I","Cat. BIS II","Cat. BIS III","Tipo Impacto",
+        "Impacto","Posibilidad","Score Inherente","Criticidad Inherente",
+        "¿Existe control?","Responsable","Tipo Control","Método Control",
+        "Valor Control Impacto","Valor Control Posibilidad","Score Residual","Criticidad Residual",
+        "Acción","Responsable Plan","% Avance","Fecha Inicio","Fecha Fin","Estado"
+      ];
+      const filas = [cabeceras, ...filtrados.map(r => [
+        r.ref, r.proceso, r.etapaProceso, r.areaGestiona, r.situacionRiesgo, r.posiblesCausas, r.posiblesImpactos,
+        r.factorRiesgo, r.categoriaNivelI, r.categoriaNivelII, r.categoriaNivelIII, r.tipoImpacto,
+        r.impacto, r.posibilidad, r._scoreInh, r._critInh,
+        r.control, r.responsable, r.tipoControl, r.metodoControl,
+        r.valorControlImpacto, r.valorControlPosibilidad, r._scoreRes, r._critRes,
+        r.accion, r.responsablePlan, r.porcentajeAvance, r.fechaInicio, r.fechaFin, r.status
+      ])];
+      descargarCSV("Busqueda_Riesgos.csv", filas);
+    };
+
+    window.exportarPDF = function() {
+      if (filtrados.length === 0) { alert("No hay resultados para exportar."); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      doc.setFillColor(30, 58, 95);
+      doc.rect(0, 0, 297, 18, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("Buscador de Riesgos Operacionales", 14, 11);
+
+      doc.setTextColor(80, 80, 80);
+      doc.setFontSize(9);
+      doc.text(`Generado: ${new Date().toLocaleString("es-VE")} · ${filtrados.length} resultado(s)`, 14, 24);
+
+      const body = filtrados.map(r => [
+        r.ref || "",
+        r.proceso || "",
+        (r.situacionRiesgo || "").substring(0, 60) + ((r.situacionRiesgo || "").length > 60 ? "..." : ""),
+        r.factorRiesgo || "",
+        r.categoriaNivelI || "",
+        r.impacto || "",
+        r.posibilidad || "",
+        `${r._critInh} (${r._scoreInh})`,
+        `${r._critRes} (${r._scoreRes})`,
+        r.responsablePlan || ""
+      ]);
+
+      doc.autoTable({
+        startY: 28,
+        head: [["Ref","Proceso","Situación de Riesgo","Factor","Cat. BIS I","Imp.","Prob.","Crit. Inherente","Crit. Residual","Responsable"]],
+        body,
+        styles: { fontSize: 7.5, cellPadding: 2 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      doc.save("Busqueda_Riesgos.pdf");
+    };
+
+    // =========================================
+    // INICIALIZACIÓN
+    // =========================================
+    function init() {
+      cargarRiesgos();
+      poblarFiltros();
+      aplicarFiltros();
+
+      ["filtroCriticidad","filtroProceso","filtroEstado","filtroFactor","filtroCategoriaI","filtroScoreMin","filtroScoreMax"]
+        .forEach(id => {
+          document.getElementById(id).addEventListener("change", aplicarFiltros);
+          document.getElementById(id).addEventListener("input", aplicarFiltros);
+        });
+
+      const icon = document.getElementById("sort-ref");
+      if (icon) icon.textContent = "▴";
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>

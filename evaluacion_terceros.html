@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Evaluación de Riesgos de Proveedores | Bancaribe</title>
+
+  <!-- Bootstrap 5 CSS e Iconos -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --bc-blue: #003366;
+      --bc-blue-dark: #002244;
+      --bc-accent: #0099CC;
+      --bc-accent-dark: #0077a3;
+      --bc-bg: #F5F7FA;
+      --bc-border: #e2e8f0;
+      --bc-text: #1e293b;
+      --bc-muted: #64748b;
+      --bc-success: #16a34a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bc-bg);
+      padding: 20px;
+      color: var(--bc-text);
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* ============================================
+       HEADER CORPORATIVO
+       ============================================ */
+    .header {
+      background: linear-gradient(135deg, var(--bc-blue) 0%, var(--bc-blue-dark) 100%);
+      color: white;
+      padding: 18px 28px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 6px 18px rgba(0, 51, 102, 0.18);
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .logo {
+      height: 52px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .header h1 { font-size: 1.25rem; font-weight: 700; margin: 0; line-height: 1.2; }
+    .header p { opacity: 0.85; font-size: 0.78rem; margin-top: 4px; }
+
+    /* Resumen compacto en el header */
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-left: 12px;
+    }
+
+    .header-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: white;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    .header-chip i { font-size: 0.85rem; opacity: 0.9; }
+
+    /* Botón Volver al Panel */
+    .top-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      padding: 10px 18px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .top-back:hover {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .top-back i { font-size: 16px; transition: transform 0.25s ease; }
+    .top-back:hover i { transform: translateX(-3px); }
+
+    /* ============================================
+       BARRA DE PROGRESO DE LLENADO
+       ============================================ */
+    .progress-wrap {
+      background: white;
+      border: 1px solid var(--bc-border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--bc-blue);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--bc-accent), var(--bc-blue));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-pct {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--bc-blue);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .draft-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .draft-badge.show { opacity: 1; }
+
+    /* ============================================
+       PESTAÑAS
+       ============================================ */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-btn {
+      padding: 11px 20px;
+      background: white;
+      border: 1px solid var(--bc-border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+      transition: all 0.25s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+      color: var(--bc-text);
+    }
+
+    .tab-btn.active {
+      background: var(--bc-blue);
+      color: white;
+      border-color: var(--bc-blue);
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: #e9ecef;
+      transform: translateY(-2px);
+    }
+
+    .btn-clean {
+      margin-left: auto;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s;
+    }
+
+    .btn-clean:hover {
+      background: #bbf7d0;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.18);
+    }
+
+    /* ============================================
+       TARJETAS Y SECCIONES
+       ============================================ */
+    .card, .info-card {
+      background: white;
+      border-radius: 15px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      border: 1px solid var(--bc-border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--bc-accent);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .card-header h2 {
+      font-size: 1.05rem;
+      color: var(--bc-blue);
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .weight-badge {
+      background: #e0f2fe;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #075985;
+      white-space: nowrap;
+    }
+
+    /* Subsecciones internas (Datos Proveedor) */
+    .subsection {
+      background: var(--bc-bg);
+      border: 1px solid var(--bc-border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .subsection:last-child { margin-bottom: 0; }
+
+    .subsection-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--bc-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subsection-title .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      background: var(--bc-blue);
+      color: white;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    /* ============================================
+       GRID DE CAMPOS UNIFICADO (Anexo 1 + Anexo 2)
+       ============================================ */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .fields-grid--3 { grid-template-columns: repeat(3, 1fr); }
+    .fields-grid--2 { grid-template-columns: repeat(2, 1fr); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .field--full { grid-column: 1 / -1; }
+
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--bc-muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .field label .req { color: #dc2626; margin-left: 2px; }
+
+    /* Inputs y selects unificados */
+    .field input,
+    .field select,
+    .field textarea,
+    .form-control-custom {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--bc-text);
+      background: white;
+      transition: all 0.18s ease;
+      outline: none;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus,
+    .form-control-custom:focus {
+      border-color: var(--bc-accent);
+      box-shadow: 0 0 0 3px rgba(0, 153, 204, 0.15);
+    }
+
+    .field input[readonly] {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--bc-blue);
+      border-color: #e2e8f0;
+    }
+
+    .field select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2364748b'%3e%3cpath d='M8 11L3 6h10l-5 5z'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+      padding-right: 34px;
+      cursor: pointer;
+    }
+
+    /* ============================================
+       FORM ROWS (DIMENSIONES)
+       ============================================ */
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .form-row:last-child { border-bottom: none; }
+
+    .form-row label {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #334155;
+      margin: 0;
+    }
+
+    .form-row select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      background: white;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2364748b'%3e%3cpath d='M8 11L3 6h10l-5 5z'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 13px;
+      padding-right: 30px;
+    }
+
+    .form-row select:focus {
+      outline: none;
+      border-color: var(--bc-accent);
+      box-shadow: 0 0 0 3px rgba(0, 153, 204, 0.12);
+    }
+
+    .score-display { display: none; }
+
+    /* ============================================
+       FINANCIERA
+       ============================================ */
+    .financial-inputs {
+      background: var(--bc-bg);
+      padding: 18px 20px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      border: 1px solid var(--bc-border);
+    }
+
+    .financial-inputs h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--bc-blue);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .financial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .financial-item { display: flex; flex-direction: column; }
+    .financial-item label { font-size: 0.74rem; color: var(--bc-muted); margin-bottom: 5px; font-weight: 700; }
+
+    .financial-item input {
+      padding: 9px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      background: white;
+    }
+
+    .financial-item input:focus {
+      outline: none;
+      border-color: var(--bc-accent);
+      box-shadow: 0 0 0 3px rgba(0, 153, 204, 0.12);
+    }
+
+    .ratios-result {
+      background: white;
+      padding: 16px 18px;
+      border-radius: 10px;
+      margin-top: 14px;
+      border: 1px solid var(--bc-border);
+    }
+
+    .ratios-result h4 {
+      font-size: 0.86rem;
+      color: var(--bc-blue);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .ratio-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.84rem;
+    }
+
+    .ratio-item:last-child { border-bottom: none; }
+
+    /* ============================================
+       RESULTADOS
+       ============================================ */
+    .results-card {
+      background: linear-gradient(135deg, var(--bc-blue) 0%, var(--bc-blue-dark) 100%);
+      color: white;
+    }
+
+    .score-total { text-align: center; padding: 16px 10px; }
+    .score-total h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+    .score-number { font-size: 52px; font-weight: 800; line-height: 1; }
+
+    .dimension-scores {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .dimension-score {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 0.86rem;
+    }
+
+    .dimension-score strong { display: block; font-size: 0.76rem; opacity: 0.85; margin-bottom: 3px; }
+
+    /* ============================================
+       BOTONES
+       ============================================ */
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .btn-generate, .btn-print, .btn-save {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: var(--bc-accent);
+      color: white;
+      transition: all 0.25s;
+      min-width: 150px;
+    }
+
+    .btn-generate:hover, .btn-print:hover, .btn-save:hover {
+      background: var(--bc-accent-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 119, 163, 0.25);
+    }
+
+    .btn-generate:disabled, .btn-save:disabled, .btn-print:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-back {
+      background: rgba(255,255,255,0.14);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s;
+    }
+
+    .btn-back:hover {
+      background: rgba(255,255,255,0.25);
+      transform: translateY(-2px);
+    }
+
+    /* Reporte */
+    .report-section {
+      margin-top: 20px;
+      padding: 20px;
+      background: var(--bc-bg);
+      border-radius: 12px;
+      color: var(--bc-text);
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.25s; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Toast */
+    .success-message {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #16a34a;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.3);
+      animation: fadeOut 3s forwards;
+      z-index: 2000;
+    }
+
+    @keyframes fadeOut {
+      0% { opacity: 1; transform: translateY(0); }
+      70% { opacity: 1; }
+      100% { opacity: 0; visibility: hidden; transform: translateY(8px); }
+    }
+
+    /* ============================================
+       HISTORIAL
+       ============================================ */
+    .historial-card {
+      background: white;
+      border-radius: 15px;
+      border: 1px solid var(--bc-border);
+      padding: 22px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .historial-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+
+    .historial-table th {
+      background: #f8fafc;
+      padding: 10px;
+      text-align: left;
+      color: var(--bc-blue);
+      border-bottom: 2px solid var(--bc-border);
+      font-weight: 700;
+      white-space: nowrap;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .historial-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--bc-border);
+      vertical-align: middle;
+    }
+
+    .historial-table tr:hover { background: #f8fafc; }
+
+    .badge-hist {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge-bajo { background: #dcfce7; color: #166534; }
+    .badge-medio { background: #fef3c7; color: #92400e; }
+    .badge-medioalto { background: #ffedd5; color: #9a3412; }
+    .badge-alto { background: #fee2e2; color: #991b1b; }
+    .badge-muyalto { background: #991b1b; color: white; }
+
+    .export-hist {
+      background: #217346;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .export-hist:hover { background: #195c39; }
+
+    .btn-vaciar-hist {
+      background: #fee2e2;
+      color: #991b1b;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-vaciar-hist:hover { background: #fecaca; }
+
+    /* Modal */
+    .modal-header .btn-back-modal {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .modal-header .btn-back-modal:hover { background: rgba(255,255,255,0.25); }
+
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
+    @media (max-width: 1100px) {
+      .fields-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .header { padding: 16px 18px; }
+      .header h1 { font-size: 1.05rem; }
+      .header p { display: none; }
+      .logo { height: 42px; }
+      .header-meta { display: none; }
+
+      .fields-grid,
+      .fields-grid--3,
+      .fields-grid--2 { grid-template-columns: 1fr; }
+
+      .form-row { grid-template-columns: 1fr; gap: 8px; }
+      .button-group { flex-direction: column; }
+      .top-back { width: 100%; justify-content: center; margin-left: 0; margin-top: 8px; }
+      .btn-clean { margin-left: 0; width: 100%; justify-content: center; }
+      .progress-wrap { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ============================================
+       HEADER
+       ============================================ -->
+  <div class="header">
+    <div class="header-title">
+      <img src="Bancaribe 3.png" alt="Bancaribe" class="logo" onerror="this.style.display='none'">
+      <div>
+        <h1>Sistema de Evaluación de Riesgos de Proveedores</h1>
+        <p>Metodología de Scoring por Dimensiones | A mayor puntaje, menor riesgo</p>
+      </div>
+ 
+    </div>
+
+    <a class="top-back" href="index.html" title="Regresar al panel principal">
+      <i class="bi bi-arrow-left"></i>
+      <span>Volver al Panel</span>
+    </a>
+  </div>
+
+  <!-- ============================================
+       BARRA DE PROGRESO
+       ============================================ -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <i class="bi bi-clipboard-check"></i>
+      Progreso de evaluación
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-pct" id="progressPct">0%</div>
+    <span class="draft-badge" id="draftBadge">
+      <i class="bi bi-cloud-check"></i> Borrador guardado
+    </span>
+  </div>
+
+  <!-- ============================================
+       PESTAÑAS
+       ============================================ -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="proveedor">📋 Datos Proveedor</button>
+    <button class="tab-btn" data-tab="legal">📜 Legal y Regulatoria (25%)</button>
+    <button class="tab-btn" data-tab="financiera">💰 Financiera (20%)</button>
+    <button class="tab-btn" data-tab="operativa">⚙️ Operativa (30%)</button>
+    <button class="tab-btn" data-tab="tecnologica">🔒 Tecnológica y Seguridad (20%)</button>
+    <button class="tab-btn" data-tab="calidad">⭐ Calidad (5%)</button>
+    <button class="tab-btn" data-tab="resultados">📈 Resultados</button>
+    <button class="tab-btn" data-tab="historial">📚 Historial Proveedores</button>
+    <button class="btn-clean" onclick="limpiarFormulario()">
+      <i class="bi bi-eraser"></i> Limpiar Evaluación
+    </button>
+  </div>
+
+  <!-- ============================================
+       PESTAÑA 1: DATOS PROVEEDOR (Anexo 1 + Anexo 2 unificados)
+       ============================================ -->
+  <div id="proveedor" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-building"></i> Datos Generales del Proveedor y la Evaluación</h2>
+        <span class="weight-badge">Información Base</span>
+      </div>
+
+      <!-- Subsección 1: Identificación de la Evaluación (antes Anexo 1) -->
+      <div class="subsection">
+        <div class="subsection-title">
+          <span class="step-num">1</span>
+          Identificación de la Evaluación
+        </div>
+        <div class="fields-grid">
+          <div class="field">
+            <label>🏢 Nombre del Proveedor <span class="req">*</span></label>
+            <input type="text" id="proveedorNombre" placeholder="Ej: Servicios Técnicos C.A." required>
+          </div>
+          <div class="field">
+            <label>👤 Nombre del Evaluador <span class="req">*</span></label>
+            <input type="text" id="evaluadorNombre" placeholder="Ej: María González" required>
+          </div>
+          <div class="field">
+            <label>🆔 Código de Empleado BC <span class="req">*</span></label>
+            <input type="text" id="codigoEmpleado" placeholder="Ej: BC-12345" required>
+          </div>
+          <div class="field">
+            <label>📅 Fecha de Evaluación <span class="req">*</span></label>
+            <input type="date" id="fechaEvaluacion" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subsección 2: Información Complementaria (antes Anexo 2) -->
+      <div class="subsection">
+        <div class="subsection-title">
+          <span class="step-num">2</span>
+          Información Complementaria del Proveedor
+        </div>
+        <div class="fields-grid fields-grid--3">
+          <div class="field">
+            <label>RIF / NIT</label>
+            <input type="text" id="rif" placeholder="Ej: J-12345678-9">
+          </div>
+          <div class="field">
+            <label>Dirección Fiscal</label>
+            <input type="text" id="direccion" placeholder="Dirección completa">
+          </div>
+          <div class="field">
+            <label>Teléfono</label>
+            <input type="text" id="telefono" placeholder="+58 212 1234567">
+          </div>
+          <div class="field">
+            <label>Correo Electrónico</label>
+            <input type="email" id="email" placeholder="contacto@proveedor.com">
+          </div>
+          <div class="field">
+            <label>Tipo de Proveedor</label>
+            <select id="tipoProveedor" class="form-control-custom">
+              <option value="Crítico">Crítico</option>
+              <option value="Estratégico">Estratégico</option>
+              <option value="No Crítico">No Crítico</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Actividad Económica</label>
+            <input type="text" id="actividadEconomica" placeholder="Ej: Servicios TI">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DIMENSIÓN LEGAL
+       ============================================ -->
+  <div id="legal" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-shield-check"></i> Dimensión Legal y Regulatoria</h2>
+        <span class="weight-badge">Peso: 25% · Máx 25 pts</span>
+      </div>
+      <div id="legal-requirements"></div>
+      <div style="margin-top: 15px; text-align: right; font-weight: 700; color: var(--bc-blue); font-size: 0.92rem;">
+        Total Dimensión: <span id="legalTotal">0</span> / 25 puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DIMENSIÓN FINANCIERA
+       ============================================ -->
+  <div id="financiera" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-cash-stack"></i> Dimensión Financiera</h2>
+        <span class="weight-badge">Peso: 20% · Máx 20 pts</span>
+      </div>
+      <div id="financial-content"></div>
+      <div style="margin-top: 15px; text-align: right; font-weight: 700; color: var(--bc-blue); font-size: 0.92rem;">
+        Total Dimensión: <span id="financieraTotal">0</span> / 20 puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DIMENSIÓN OPERATIVA
+       ============================================ -->
+  <div id="operativa" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-gear-wide-connected"></i> Dimensión Operativa</h2>
+        <span class="weight-badge">Peso: 30% · Máx 30 pts</span>
+      </div>
+      <div id="operativa-requirements"></div>
+      <div style="margin-top: 15px; text-align: right; font-weight: 700; color: var(--bc-blue); font-size: 0.92rem;">
+        Total Dimensión: <span id="operativaTotal">0</span> / 30 puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DIMENSIÓN TECNOLÓGICA
+       ============================================ -->
+  <div id="tecnologica" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-shield-lock"></i> Dimensión Tecnológica y Seguridad</h2>
+        <span class="weight-badge">Peso: 20% · Máx 20 pts</span>
+      </div>
+      <div id="tecnologica-requirements"></div>
+      <div style="margin-top: 15px; text-align: right; font-weight: 700; color: var(--bc-blue); font-size: 0.92rem;">
+        Total Dimensión: <span id="tecnologicaTotal">0</span> / 20 puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DIMENSIÓN CALIDAD
+       ============================================ -->
+  <div id="calidad" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2><i class="bi bi-award"></i> Dimensión de Calidad</h2>
+        <span class="weight-badge">Peso: 5% · Máx 5 pts</span>
+      </div>
+      <div id="calidad-requirements"></div>
+      <div style="margin-top: 15px; text-align: right; font-weight: 700; color: var(--bc-blue); font-size: 0.92rem;">
+        Total Dimensión: <span id="calidadTotal">0</span> / 5 puntos
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       RESULTADOS
+       ============================================ -->
+  <div id="resultados" class="tab-panel">
+    <div class="card results-card">
+      <div class="score-total">
+        <h2>📊 Puntuación Total</h2>
+        <div class="score-number" id="totalScore">0%</div>
+        <div id="criticidadBadge"></div>
+        <p style="margin-top: 14px; font-size: 0.84rem; opacity: 0.85;">
+          ⬆️ Mayor puntaje = Menor Riesgo &nbsp;|&nbsp; ⬇️ Menor puntaje = Mayor Riesgo
+        </p>
+      </div>
+      <div class="dimension-scores" id="dimensionScores"></div>
+
+      <div class="button-group">
+        <button class="btn-generate" id="btnGuardar" onclick="guardarYGenerar()">
+          ✅ Guardar y Generar Reporte
+        </button>
+        <button class="btn-save" id="btnPDF" onclick="exportToPDF()" style="background: #dc2626;">
+          📄 PDF
+        </button>
+        <button class="btn-print" id="btnPrint" onclick="printReport()">
+          🖨️ Imprimir
+        </button>
+      </div>
+
+      <div class="button-group">
+        <button class="btn-back" onclick="volverAPestana('historial')">
+          <i class="bi bi-arrow-left"></i> Volver al Historial
+        </button>
+        <button class="btn-back" onclick="volverAPestana('proveedor')">
+          <i class="bi bi-arrow-left"></i> Volver a Datos Proveedor
+        </button>
+      </div>
+
+      <div id="reportContent" class="report-section" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       HISTORIAL
+       ============================================ -->
+  <div id="historial" class="tab-panel">
+    <div class="historial-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="color: var(--bc-blue); font-size: 1.05rem; margin: 0; font-weight: 700;">
+          <i class="bi bi-journal-text"></i> Historial de Proveedores Evaluados
+        </h2>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="export-hist" onclick="exportarHistorialExcel()">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+          </button>
+          <button class="btn-vaciar-hist" onclick="limpiarHistorial()">
+            <i class="bi bi-trash"></i> Vaciar historial
+          </button>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table class="historial-table">
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Proveedor</th><th>RIF / NIT</th><th>Tipo</th>
+              <th>Evaluador</th><th>Puntaje</th><th>Criticidad</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="historialTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================
+     MODAL INFORME HISTORIAL
+     ============================================ -->
+<div class="modal fade" id="modalInforme" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header" style="background: var(--bc-blue); color: white;">
+        <button type="button" class="btn-back-modal" onclick="cerrarModalYVolver()">
+          <i class="bi bi-arrow-left"></i> Volver al Historial
+        </button>
+        <h5 class="modal-title" id="modalInformeTitulo">Informe Ejecutivo del Proveedor</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalInformeBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="cerrarModalYVolver()">
+          <i class="bi bi-arrow-left"></i> Volver
+        </button>
+        <button class="btn btn-outline-danger" onclick="exportarHistorialPDF()">
+          <i class="bi bi-filetype-pdf"></i> Exportar PDF
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+  // ============================================================
+  // CONSTANTES Y ESTADO
+  // ============================================================
+  const MAX_PUNTOS = { legal: 25, financiera: 20, operativa: 30, tecnologica: 20, calidad: 5 };
+  const HISTORIAL_KEY = "historial_proveedores_v1";
+  const BORRADOR_KEY = "borrador_proveedor_v1";
+
+  const state = {
+    scores: { legal: 0, financiera: 0, operativa: 0, tecnologica: 0, calidad: 0 },
+    total: 0,
+    criticidad: "",
+    reportHtml: "",
+    historial: JSON.parse(localStorage.getItem(HISTORIAL_KEY)) || [],
+    historialSeleccionadoIdx: -1,
+    modalInstance: null,
+    evaluacionModificada: false
+  };
+
+  const escapeHtml = (str) => String(str ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+
+  // ============================================================
+  // DEFINICIÓN DE REQUISITOS
+  // ============================================================
+  const requirements = {
+    legal: [
+      { id: 1, text: "¿Posee contrato vigente?", options: ["SELECCIONE","Vigente y verificado", "Incompletos o vencidos"], scores: [3, 0] },
+      { id: 2, text: "¿Consignó el registro mercantil?", options: ["SELECCIONE","Documentos presentados", "Sin presentación de documentos"], scores: [3, 0] },
+      { id: 3, text: "¿Se encuentra vigente el actas de asamblea y facultades?", options: ["SELECCIONE","Vigente y verificado", "Incompletos o vencidos"], scores: [2, 0] },
+      { id: 4, text: "¿El RIF se encuentra vigente?", options: ["SELECCIONE","Vigente y verificado", "Incompletos o vencidos"], scores: [3, 0] },
+      { id: 5, text: "¿La empresa posee solvencia laboral vigente?", options: ["SELECCIONE","Vigente y verificado", "Incompletos o vencidos"], scores: [1, 0] },
+      { id: 6, text: "¿Cuenta con póliza de responsabilidad civil actualizada?", options: ["SELECCIONE","Vigente y verificado", "Incompletos o vencidos"], scores: [3, 0] },
+      { id: 7, text: "¿Posee registro nacional de contratista?", options: ["SELECCIONE","Documentos presentados", "Sin presentación de documentos"], scores: [3, 0] },
+      { id: 8, text: "¿Consignó la declaración de origen de fondo?", options: ["SELECCIONE","Documentos presentados", "Sin presentación de documentos"], scores: [3, 0] },
+      { id: 9, text: "¿Posee licencia o permiso por parte de SUDEBAN?", options: ["SELECCIONE","Documentos presentados", "Sin presentación de documentos"], scores: [1, 0] },
+      { id: 10, text: "¿Posee una certificación nacional o internacional?", options: ["SELECCIONE","Documentos presentados", "Sin presentación de documentos"], scores: [3, 0] }
+    ],
+    operativa: [
+      { id: 1, text: "¿El plan ha sido probado y validado operativamente?", options: ["SELECCIONE","ÚLTIMO SIMULACRO < 3 MESES", "ÚLTIMO SIMULACRO < 6 MESES", "SIN SIMULACRO"], scores: [5, 2, 0] },
+      { id: 2, text: "¿El personal crítico conoce su rol en caso de activación del BCP?", options: ["SELECCIONE","100% CAPACITADOS", "80% CAPACITADOS", "50% CAPACITADOS", "SIN CAPACITACIÓN"], scores: [5, 3, 1, 0] },
+      { id: 3, text: "¿Posee capacidad de respuesta (<2 horas)?", options: ["SELECCIONE","POR PROCESOS CRÍTICOS", "SIN PROCESOS CRÍTICOS"], scores: [5, 0] },
+      { id: 4, text: "¿Actualmente cuenta con SLA formalizado y medible?", options: ["SELECCIONE","SÍ (MÁS DE 1 AÑO)", "EN PROCESO", "NO CUENTA"], scores: [5, 2, 0] },
+      { id: 5, text: "¿Cuenta con Backup y redundancia de servicios?", options: ["SELECCIONE","BACKUP Y REDUNDANCIA ACTIVA", "SOLO BACKUP", "SIN ESQUEMA"], scores: [5, 2, 0] },
+      { id: 6, text: "¿Dispone de protocolos de seguridad documentados?", options: ["SELECCIONE","FORMALIZADOS Y ACTUALIZADOS", "EXISTEN (SIN ACTUALIZAR > 1 AÑO)", "NO EXISTEN"], scores: [5, 2, 0] }
+    ],
+    tecnologica: [
+      { id: 1, text: "¿La empresa posee certificaciones de seguridad?", options: ["SELECCIONE","INTERNACIONALES (ISO 27001, SOC 2)", "EN PROCESO", "NINGUNA"], scores: [6, 3, 0] },
+      { id: 2, text: "¿Cuenta con mecanismo de cifrado de datos sensibles?", options: ["SELECCIONE","EN TRÁNSITO Y EN REPOSO (AES-256)", "SOLO EN TRÁNSITO (HTTPS/TLS)", "SIN CIFRADO"], scores: [6, 2, 0] },
+      { id: 3, text: "¿Qué medidas de seguridad se aplican a las bases de datos?", options: ["SELECCIONE","CIFRADO + CONTROL ACCESO", "CIFRADO", "CONTROL DE ACCESO", "FIREWALLS", "NINGUNA"], scores: [4, 2, 1, 0, 0] },
+      { id: 4, text: "¿El proveedor tiene contrato de confidencialidad firmado?", options: ["SELECCIONE","FIRMADO Y VIGENTE", "EN PROCESO DE FIRMA", "SIN CONTRATO"], scores: [4, 2, 0] }
+    ],
+    calidad: [
+      { id: 1, text: "¿Cuenta con certificación o Sistema de Gestión de Calidad (ISO 9001)?", options: ["SELECCIONE","CERTIFICACIÓN VIGENTE", "EN PROCESO DE CERTIFICACIÓN", "CUMPLIMOS CON ESTÁNDARES INTERNOS"], scores: [2, 1, 0.5] },
+      { id: 2, text: "¿Qué tan rápido adapta sus procesos ante cambios regulatorios?", options: ["SELECCIONE","20 DÍAS HÁBILES", "45 DÍAS HABILES", "90 DÍAS HABILES", "120 DÍAS HABILES"], scores: [2, 1.5, 0.5, 0] },
+      { id: 3, text: "¿Existe programa de mejora continua para colaboradores?", options: ["SELECCIONE","PLAN FORMAL ANUAL", "CAPACITACIONES ESPORÁDICAS", "SIN PROGRAMA"], scores: [1, 0.5, 0] }
+    ]
+  };
+
+  // ============================================================
+  // RENDERIZADO DE REQUISITOS
+  // ============================================================
+  function renderRequirements(dimension, containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = requirements[dimension].map((req, idx) => `
+      <div class="form-row">
+        <label>${escapeHtml(req.text)}</label>
+        <select id="${dimension}_${idx}" onchange="updateScores(); autoguardarBorrador();">
+          ${req.options.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('')}
+        </select>
+        <span class="score-display" id="${dimension}_score_${idx}">0 pts</span>
+      </div>
+    `).join('');
+  }
+
+  function renderFinancialContent() {
+    document.getElementById('financial-content').innerHTML = `
+      <div class="financial-inputs">
+        <h3><i class="bi bi-file-earmark-bar-graph"></i> Estados Financieros</h3>
+        <div class="field" style="margin-bottom: 14px;">
+          <label>¿Consignó los Estados Financieros de últimos 2 años debidamente auditados?</label>
+          <select id="estadosFinancieros" onchange="updateScores(); autoguardarBorrador();">
+            <option value="">SELECCIONE</option>
+            <option value="Estados auditados">Estados auditados</option>
+            <option value="Estados no auditados">Estados no auditados</option>
+          </select>
+        </div>
+
+        <h3><i class="bi bi-graph-up"></i> Datos del Balance General</h3>
+        <div class="financial-grid">
+          <div class="financial-item"><label>Activo Corriente</label><input type="number" id="activoCorriente" value="1962820" oninput="updateScores(); autoguardarBorrador();"></div>
+          <div class="financial-item"><label>Pasivo Corriente</label><input type="number" id="pasivoCorriente" value="2182994" oninput="updateScores(); autoguardarBorrador();"></div>
+          <div class="financial-item"><label>Total Activo</label><input type="number" id="totalActivo" value="3223517" oninput="updateScores(); autoguardarBorrador();"></div>
+          <div class="financial-item"><label>Total Pasivo</label><input type="number" id="totalPasivo" value="2659112" oninput="updateScores(); autoguardarBorrador();"></div>
+          <div class="financial-item"><label>Utilidad Neta</label><input type="number" id="utilidadNeta" value="375026" oninput="updateScores(); autoguardarBorrador();"></div>
+          <div class="financial-item"><label>Patrimonio Neto</label><input type="number" id="patrimonioNeto" value="564405" oninput="updateScores(); autoguardarBorrador();"></div>
+        </div>
+        <div id="ratios-financieros" class="ratios-result"></div>
+      </div>
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label>¿La referencia bancaria consignada se encuentra vigente?</label>
+        <select id="referenciaBancaria" onchange="updateScores(); autoguardarBorrador();">
+          <option value="">SELECCIONE</option>
+          <option value="Sí">Sí</option>
+          <option value="No">No</option>
+        </select>
+      </div>
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label>¿De cuánto son las cifras promedio de la cuenta?</label>
+        <select id="cifrasPromedio" onchange="updateScores(); autoguardarBorrador();">
+          <option value="">SELECCIONE</option>
+          <option value="Cifras Altas">Cifras Altas (2 pts)</option>
+          <option value="Cifras Medias">Cifras Medias (1 pt)</option>
+          <option value="Cifras Bajas">Cifras Bajas (0 pts)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>¿Cuántos años tiene la empresa en el sector empresarial?</label>
+        <select id="antiguedad" onchange="updateScores(); autoguardarBorrador();">
+          <option value="">SELECCIONE</option>
+          <option value="MAYOR A 7 AÑOS">MAYOR A 7 AÑOS (2 pts)</option>
+          <option value="ENTRE 5 Y 7 AÑOS">ENTRE 5 Y 7 AÑOS (2 pts)</option>
+          <option value="ENTRE 2 Y 4 AÑOS">ENTRE 2 Y 4 AÑOS (1 pt)</option>
+          <option value="MENOR A 1 AÑO">MENOR A 1 AÑO (0 pts)</option>
+        </select>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // CÁLCULO DE RATIOS FINANCIEROS
+  // ============================================================
+  function calculateRatiosAndScores() {
+    const v = (id) => parseFloat(document.getElementById(id)?.value) || 0;
+    const activoCorriente = v('activoCorriente');
+    const pasivoCorriente = v('pasivoCorriente');
+    const totalActivo = v('totalActivo');
+    const totalPasivo = v('totalPasivo');
+    const utilidadNeta = v('utilidadNeta');
+    const patrimonioNeto = v('patrimonioNeto');
+
+    const liquidez = pasivoCorriente !== 0 ? activoCorriente / pasivoCorriente : 0;
+    const solvencia = totalPasivo !== 0 ? totalActivo / totalPasivo : 0;
+    const endeudamiento = totalActivo !== 0 ? totalPasivo / totalActivo : 0;
+    const roa = totalActivo !== 0 ? (utilidadNeta / totalActivo) * 100 : 0;
+    const roe = patrimonioNeto !== 0 ? (utilidadNeta / patrimonioNeto) * 100 : 0;
+
+    const liquidezPts = liquidez >= 2 ? 2 : liquidez >= 1.5 ? 1.5 : liquidez >= 1 ? 1 : 0;
+    const solvenciaPts = solvencia >= 2 ? 2 : solvencia >= 1.7 ? 1.5 : solvencia >= 1.5 ? 1 : 0;
+    const endeudamientoPts = endeudamiento >= 0.1 ? 2 : endeudamiento >= 0.4 ? 1.5 : endeudamiento >= 0.6 ? 1 : 0;
+    const roaPts = roa >= 1.5 ? 2 : roa >= 1 ? 1.5 : roa >= 0.5 ? 1 : 0;
+    const roePts = roe >= 2 ? 2 : roe >= 1.5 ? 1.5 : roe >= 1 ? 1 : 0;
+
+    const totalRatios = liquidezPts + solvenciaPts + endeudamientoPts + roaPts + roePts;
+
+    document.getElementById('ratios-financieros').innerHTML = `
+      <h4><i class="bi bi-bar-chart"></i> Ratios Financieros y Puntajes</h4>
+      <div class="ratio-item"><strong>Liquidez:</strong> ${liquidez.toFixed(2)} → <span style="color:var(--bc-blue); font-weight:700;">${liquidezPts} pts</span></div>
+      <div class="ratio-item"><strong>Solvencia:</strong> ${solvencia.toFixed(2)} → <span style="color:var(--bc-blue); font-weight:700;">${solvenciaPts} pts</span></div>
+      <div class="ratio-item"><strong>Endeudamiento:</strong> ${endeudamiento.toFixed(2)} → <span style="color:var(--bc-blue); font-weight:700;">${endeudamientoPts} pts</span></div>
+      <div class="ratio-item"><strong>ROA (Rentabilidad):</strong> ${roa.toFixed(2)}% → <span style="color:var(--bc-blue); font-weight:700;">${roaPts} pts</span></div>
+      <div class="ratio-item"><strong>ROE (Rentabilidad Patrimonio):</strong> ${roe.toFixed(2)}% → <span style="color:var(--bc-blue); font-weight:700;">${roePts} pts</span></div>
+      <div class="ratio-item" style="margin-top:10px; border-top:2px solid var(--bc-accent);"><strong>Total Ratios:</strong> <span style="color:var(--bc-blue); font-weight:700;">${totalRatios.toFixed(1)} / 10 pts</span></div>
+    `;
+
+    return { liquidezPts, solvenciaPts, endeudamientoPts, roaPts, roePts };
+  }
+
+  // ============================================================
+  // CÁLCULO DE DIMENSIONES
+  // ============================================================
+  function calculateDimensionScores() {
+    const scores = { legal: 0, financiera: 0, operativa: 0, tecnologica: 0, calidad: 0 };
+
+    ['legal', 'operativa', 'tecnologica', 'calidad'].forEach(dim => {
+      requirements[dim].forEach((req, idx) => {
+        const select = document.getElementById(`${dim}_${idx}`);
+        if (select) {
+          const idxOption = req.options.indexOf(select.value);
+          const pts = req.scores[idxOption] || 0;
+          scores[dim] += pts;
+          const span = document.getElementById(`${dim}_score_${idx}`);
+          if (span) span.textContent = `${pts} pts`;
+        }
+      });
+    });
+
+    // Financiera
+    const estFin = document.getElementById('estadosFinancieros')?.value || "";
+    scores.financiera += estFin === "Estados auditados" ? 4 : estFin === "Estados no auditados" ? 2 : 0;
+
+    const ratios = calculateRatiosAndScores();
+    scores.financiera += ratios.liquidezPts + ratios.solvenciaPts + ratios.endeudamientoPts + ratios.roaPts + ratios.roePts;
+
+    scores.financiera += (document.getElementById('referenciaBancaria')?.value === "Sí") ? 2 : 0;
+
+    const cifras = document.getElementById('cifrasPromedio')?.value || "";
+    scores.financiera += cifras === "Cifras Altas" ? 2 : cifras === "Cifras Medias" ? 1 : 0;
+
+    const antiguedad = document.getElementById('antiguedad')?.value || "";
+    scores.financiera += ["MAYOR A 7 AÑOS", "ENTRE 5 Y 7 AÑOS"].includes(antiguedad) ? 2
+                       : antiguedad === "ENTRE 2 Y 4 AÑOS" ? 1 : 0;
+
+    return scores;
+  }
+
+  // ============================================================
+  // ACTUALIZACIÓN DE PUNTAJES
+  // ============================================================
+  function updateScores() {
+    const scores = calculateDimensionScores();
+
+    document.getElementById('legalTotal').textContent = scores.legal.toFixed(1);
+    document.getElementById('financieraTotal').textContent = scores.financiera.toFixed(1);
+    document.getElementById('operativaTotal').textContent = scores.operativa.toFixed(1);
+    document.getElementById('tecnologicaTotal').textContent = scores.tecnologica.toFixed(1);
+    document.getElementById('calidadTotal').textContent = scores.calidad.toFixed(1);
+
+    const totalObtenido = Object.values(scores).reduce((a, b) => a + b, 0);
+    const totalMaximo = Object.values(MAX_PUNTOS).reduce((a, b) => a + b, 0);
+    const porcentajeTotal = (totalObtenido / totalMaximo) * 100;
+
+    document.getElementById('totalScore').textContent = `${porcentajeTotal.toFixed(1)}%`;
+
+    let criticidad, bgColor, descripcion;
+    if (porcentajeTotal >= 86) {
+      criticidad = "BAJO"; bgColor = "#16a34a"; descripcion = "Riesgo Bajo - Proveedor recomendado";
+    } else if (porcentajeTotal >= 80) {
+      criticidad = "MEDIO"; bgColor = "#f59e0b"; descripcion = "Riesgo Medio - Aceptable con seguimiento";
+    } else if (porcentajeTotal >= 70) {
+      criticidad = "MEDIO ALTO"; bgColor = "#f97316"; descripcion = "Riesgo Medio Alto - Requiere condiciones";
+    } else if (porcentajeTotal >= 50) {
+      criticidad = "ALTO"; bgColor = "#dc2626"; descripcion = "Riesgo Alto - Evaluar con precaución";
+    } else {
+      criticidad = "MUY ALTO"; bgColor = "#991b1b"; descripcion = "Riesgo Muy Alto - No recomendado para contratación";
+    }
+
+    document.getElementById('criticidadBadge').innerHTML = `
+      <div style="background:${bgColor}; padding:10px 22px; border-radius:30px; display:inline-block; box-shadow:0 4px 14px rgba(0,0,0,0.2);">
+        <strong style="font-size:0.95rem;">Nivel de Criticidad: ${criticidad}</strong><br>
+        <span style="font-size:0.74rem; opacity:0.95;">${descripcion}</span>
+      </div>
+    `;
+
+    document.getElementById('dimensionScores').innerHTML = `
+      <div class="dimension-score"><strong>Legal</strong>${scores.legal.toFixed(1)} / ${MAX_PUNTOS.legal}</div>
+      <div class="dimension-score"><strong>Financiera</strong>${scores.financiera.toFixed(1)} / ${MAX_PUNTOS.financiera}</div>
+      <div class="dimension-score"><strong>Operativa</strong>${scores.operativa.toFixed(1)} / ${MAX_PUNTOS.operativa}</div>
+      <div class="dimension-score"><strong>Tecnológica</strong>${scores.tecnologica.toFixed(1)} / ${MAX_PUNTOS.tecnologica}</div>
+      <div class="dimension-score"><strong>Calidad</strong>${scores.calidad.toFixed(1)} / ${MAX_PUNTOS.calidad}</div>
+    `;
+
+    state.scores = scores;
+    state.total = porcentajeTotal;
+    state.criticidad = criticidad;
+
+    actualizarProgreso();
+    actualizarHeaderMeta();
+  }
+
+  // ============================================================
+  // BARRA DE PROGRESO Y META DEL HEADER
+  // ============================================================
+  function actualizarProgreso() {
+    // Contar controles llenos vs totales relevantes
+    const totalPreguntas = Object.values(requirements).reduce((acc, arr) => acc + arr.length, 0) + 4; // +4 selects financieros clave
+    let respondidas = 0;
+
+    ['legal', 'operativa', 'tecnologica', 'calidad'].forEach(dim => {
+      requirements[dim].forEach((req, idx) => {
+        const sel = document.getElementById(`${dim}_${idx}`);
+        if (sel && sel.value && sel.value !== "SELECCIONE") respondidas++;
+      });
+    });
+
+    ['estadosFinancieros', 'referenciaBancaria', 'cifrasPromedio', 'antiguedad'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value && el.value !== "SELECCIONE") respondidas++;
+    });
+
+    const pct = Math.round((respondidas / totalPreguntas) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+  }
+
+  function actualizarHeaderMeta() {
+    const prov = document.getElementById('proveedorNombre')?.value?.trim();
+    const fecha = document.getElementById('fechaEvaluacion')?.value;
+    document.getElementById('headerProveedorTxt').textContent = prov || "Sin proveedor";
+    if (fecha) {
+      const [y, m, d] = fecha.split('-');
+      document.getElementById('headerFechaTxt').textContent = `${d}/${m}/${y}`;
+    } else {
+      document.getElementById('headerFechaTxt').textContent = "—";
+    }
+  }
+
+  // ============================================================
+  // AUTOGUARDADO DE BORRADOR
+  // ============================================================
+  let draftTimer = null;
+  function autoguardarBorrador() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      try {
+        const campos = {};
+        document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+          if (el.type === "date" || el.type === "text" || el.type === "number" || el.type === "email" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") {
+            if (el.id !== "npsCalificacionObtenida") campos[el.id] = el.value;
+          }
+        });
+        localStorage.setItem(BORRADOR_KEY, JSON.stringify(campos));
+        const badge = document.getElementById('draftBadge');
+        badge.classList.add('show');
+        setTimeout(() => badge.classList.remove('show'), 2000);
+      } catch (e) { /* silent */ }
+    }, 400);
+  }
+
+  function restaurarBorrador() {
+    try {
+      const raw = localStorage.getItem(BORRADOR_KEY);
+      if (!raw) return;
+      const campos = JSON.parse(raw);
+      Object.entries(campos).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && el.type !== "hidden") {
+          if (el.tagName === "SELECT") {
+            // Verificar que la opción exista
+            const existe = Array.from(el.options).some(o => o.value === val);
+            if (existe) el.value = val;
+          } else {
+            el.value = val;
+          }
+        }
+      });
+      actualizarHeaderMeta();
+      state.evaluacionModificada = true;
+    } catch (e) { /* silent */ }
+  }
+
+  // ============================================================
+  // VALIDACIÓN
+  // ============================================================
+  function validarFormulario() {
+    const obligatorios = [
+      { id: 'proveedorNombre', label: 'Nombre del Proveedor' },
+      { id: 'evaluadorNombre', label: 'Nombre del Evaluador' },
+      { id: 'codigoEmpleado', label: 'Código de Empleado' },
+      { id: 'fechaEvaluacion', label: 'Fecha de Evaluación' }
+    ];
+    const faltantes = obligatorios.filter(f => !document.getElementById(f.id).value.trim());
+    if (faltantes.length > 0) {
+      alert(`⚠️ Por favor complete los siguientes campos obligatorios:\n\n${faltantes.map(f => `• ${f.label}`).join('\n')}`);
+      // Ir a la pestaña Datos Proveedor
+      volverAPestana('proveedor');
+      return false;
+    }
+    return true;
+  }
+
+  // ============================================================
+  // INFORMACIÓN DE EVALUACIÓN
+  // ============================================================
+  function getEvaluationInfo() {
+    const g = (id) => document.getElementById(id)?.value?.trim() || "No especificado";
+    return {
+      proveedor: g('proveedorNombre'),
+      evaluador: g('evaluadorNombre'),
+      codigoEmpleado: g('codigoEmpleado'),
+      fecha: document.getElementById('fechaEvaluacion').value || new Date().toISOString().split('T')[0],
+      rif: g('rif'),
+      direccion: g('direccion'),
+      telefono: g('telefono'),
+      email: g('email'),
+      tipoProveedor: document.getElementById('tipoProveedor').value,
+      actividadEconomica: g('actividadEconomica')
+    };
+  }
+
+  // ============================================================
+  // CONSTRUCCIÓN DEL REPORTE
+  // ============================================================
+  function buildReportHtml(scores, total, criticidad, info) {
+    const textos = {
+      "BAJO": {
+        ev: "El proveedor cumple con la totalidad de los requisitos habilitantes y presenta una sólida salud financiera, operativa y tecnológica.",
+        crit: "• 100% de documentos críticos vigentes<br>• Ratios financieros en umbrales verdes<br>• No presenta alertas rojas.",
+        sug: "Proceder con la contratación sin condiciones adicionales. Revisiones periódicas anuales.",
+        color: "#28a745"
+      },
+      "MEDIO": {
+        ev: "El proveedor cumple con los requisitos mínimos habilitantes, con debilidades moderadas en alguna dimensión.",
+        crit: "• Documentos críticos vigentes<br>• Ratios en umbrales ámbar<br>• Máximo 1 alerta roja no crítica.",
+        sug: "Contratación procede con seguimiento trimestral o semestral.",
+        color: "#ffc107"
+      },
+      "MEDIO ALTO": {
+        ev: "El proveedor presenta debilidades significativas en al menos una dimensión crítica.",
+        crit: "• Al menos 1 documento crítico vencido<br>• Ratios en umbrales rojos<br>• Alertas rojas en 2+ dimensiones.",
+        sug: "Contratación condicionada a plan de mitigación formal. Seguimiento mensual.",
+        color: "#fd7e14"
+      },
+      "ALTO": {
+        ev: "El proveedor presenta múltiples incumplimientos en dimensiones críticas.",
+        crit: "• 2+ documentos críticos vencidos<br>• Ratios financieros en rojo con tendencia negativa<br>• Alertas rojas en dimensiones críticas.",
+        sug: "Solo proceder si es estratégico. Plan de acción estricto y garantías adicionales.",
+        color: "#dc3545"
+      },
+      "MUY ALTO": {
+        ev: "El proveedor presenta incumplimientos críticos que comprometen su existencia o viabilidad.",
+        crit: "• Ausencia total de documentos críticos<br>• Insolvencia técnica<br>• Alertas rojas en todas las dimensiones.",
+        sug: "No se recomienda la contratación. Escalar a máxima instancia si es indispensable.",
+        color: "#721c24"
+      }
+    };
+    const t = textos[criticidad] || textos["MUY ALTO"];
+
+    return `
+      <div style="font-family: 'Segoe UI', sans-serif;">
+        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #0099CC;">
+          <h2 style="color: #003366; margin: 10px 0 5px;">Reporte Analítico de Evaluación de Riesgos</h2>
+          <p style="color: #666;">Sistema de Scoring por Dimensiones - Bancaribe</p>
+        </div>
+        <div style="background: #F5F7FA; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+          <h3 style="color: #003366; margin-bottom: 10px;">📋 Información de la Evaluación</h3>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr><td style="padding: 5px;"><strong>Proveedor:</strong></td><td>${escapeHtml(info.proveedor)}</td></tr>
+            <tr><td style="padding: 5px;"><strong>RIF/NIT:</strong></td><td>${escapeHtml(info.rif)}</td></tr>
+            <tr><td style="padding: 5px;"><strong>Actividad Económica:</strong></td><td>${escapeHtml(info.actividadEconomica)}</td></tr>
+            <tr><td style="padding: 5px;"><strong>Tipo de Proveedor:</strong></td><td>${escapeHtml(info.tipoProveedor)}</td></tr>
+            <tr><td style="padding: 5px;"><strong>Evaluador:</strong></td><td>${escapeHtml(info.evaluador)} (${escapeHtml(info.codigoEmpleado)})</td></tr>
+            <tr><td style="padding: 5px;"><strong>Fecha Evaluación:</strong></td><td>${escapeHtml(info.fecha)}</td></tr>
+          </table>
+        </div>
+        <div style="background: #003366; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+          <h3>📊 Puntuación Total</h3>
+          <div style="font-size: 48px; font-weight: bold;">${total.toFixed(1)}%</div>
+          <div style="font-size: 20px; margin-top: 5px;">Nivel de Criticidad: ${criticidad}</div>
+          <div style="font-size: 14px; margin-top: 10px;">⬆️ Mayor porcentaje = Menor riesgo</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px;">
+          <div style="background: #F5F7FA; padding: 10px; border-radius: 8px; text-align: center;"><strong>Legal</strong><br>${scores.legal.toFixed(1)} / 25</div>
+          <div style="background: #F5F7FA; padding: 10px; border-radius: 8px; text-align: center;"><strong>Financiera</strong><br>${scores.financiera.toFixed(1)} / 20</div>
+          <div style="background: #F5F7FA; padding: 10px; border-radius: 8px; text-align: center;"><strong>Operativa</strong><br>${scores.operativa.toFixed(1)} / 30</div>
+          <div style="background: #F5F7FA; padding: 10px; border-radius: 8px; text-align: center;"><strong>Tecnológica</strong><br>${scores.tecnologica.toFixed(1)} / 20</div>
+          <div style="background: #F5F7FA; padding: 10px; border-radius: 8px; text-align: center;"><strong>Calidad</strong><br>${scores.calidad.toFixed(1)} / 5</div>
+        </div>
+        <div style="margin-bottom: 20px; padding: 15px; background: ${t.color}20; border-left: 4px solid ${t.color}; border-radius: 8px;">
+          <h3 style="color: ${t.color}; margin-bottom: 10px;">🔎 Evidencias</h3>
+          <p>${t.ev}</p>
+          <h3 style="color: ${t.color}; margin-bottom: 10px;">📑 Criterios Cualitativos</h3>
+          <p>${t.crit}</p>
+          <h3 style="color: ${t.color}; margin-bottom: 10px;">🎯 Sugerencia</h3>
+          <p>${t.sug}</p>
+        </div>
+        <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd; font-size: 12px; color: #666; text-align: center;">
+          <p>Documento generado por Sistema de Evaluación de Riesgos de Proveedores - Propiedad de Bancaribe C.A. - RIF J-00002949-0. © 2022. Todos los derechos reservados.</p>
+          <p>Fecha de generación: ${new Date().toLocaleString()}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // GENERAR REPORTE
+  // ============================================================
+  function generateReport() {
+    const info = getEvaluationInfo();
+    const reportHtml = buildReportHtml(state.scores, state.total, state.criticidad, info);
+
+    document.getElementById('reportContent').innerHTML = reportHtml;
+    document.getElementById('reportContent').style.display = 'block';
+    state.reportHtml = reportHtml;
+
+    showMessage("✅ Reporte generado exitosamente");
+    return { scores: state.scores, total: state.total, criticidad: state.criticidad, info, reportHtml };
+  }
+
+  // ============================================================
+  // GUARDAR EN HISTORIAL
+  // ============================================================
+  function guardarYGenerar() {
+    if (!validarFormulario()) return;
+
+    const btn = document.getElementById('btnGuardar');
+    btn.disabled = true;
+    btn.textContent = '⏳ Guardando...';
+
+    try {
+      const r = generateReport();
+      const registro = {
+        id: "PRV-" + Date.now(),
+        fechaRegistro: new Date().toISOString(),
+        info: r.info,
+        scores: r.scores,
+        total: r.total,
+        criticidad: r.criticidad,
+        reportHtml: r.reportHtml
+      };
+      state.historial.unshift(registro);
+      localStorage.setItem(HISTORIAL_KEY, JSON.stringify(state.historial));
+
+      renderHistorial();
+      limpiarFormulario(true);
+      state.evaluacionModificada = false;
+      alert("✅ Evaluación guardada en el historial. Formulario limpio para nueva evaluación.");
+      volverAPestana('historial');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ Guardar y Generar Reporte';
+    }
+  }
+
+  // ============================================================
+  // NAVEGACIÓN
+  // ============================================================
+  window.volverAPestana = function(tabId) {
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    if (btn) btn.click();
+  };
+
+  window.cerrarModalYVolver = function() {
+    if (state.modalInstance) state.modalInstance.hide();
+    state.historialSeleccionadoIdx = -1;
+    volverAPestana('historial');
+  };
+
+  // ============================================================
+  // IMPRIMIR
+  // ============================================================
+  function printReport() {
+    if (!state.reportHtml) generateReport();
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html><head><title>Reporte Evaluación Proveedor - Bancaribe</title>
+      <style>body{font-family:'Segoe UI',sans-serif;padding:20px;} @media print{body{margin:0;padding:15px;}}</style>
+      </head><body>${state.reportHtml}
+      <div style="text-align:center;margin-top:20px;">
+        <button onclick="window.print()" style="padding:10px 20px;background:#0099CC;color:white;border:none;border-radius:5px;">🖨️ Imprimir</button>
+        <button onclick="window.close()" style="padding:10px 20px;margin-left:10px;">Cerrar</button>
+      </div></body></html>
+    `);
+    printWindow.document.close();
+  }
+
+  // ============================================================
+  // UTILIDADES
+  // ============================================================
+  function showMessage(message) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'success-message';
+    msgDiv.textContent = message;
+    document.body.appendChild(msgDiv);
+    setTimeout(() => msgDiv.remove(), 3000);
+  }
+
+  function setDefaultDate() {
+    const fechaInput = document.getElementById('fechaEvaluacion');
+    if (!fechaInput.value) fechaInput.value = new Date().toISOString().split('T')[0];
+  }
+
+  function limpiarFormulario(sinConfirmar) {
+    if (!sinConfirmar && !confirm("¿Deseas limpiar todo el formulario?")) return;
+
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+      if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else if (el.id !== 'fechaEvaluacion') el.value = "";
+    });
+
+    setDefaultDate();
+
+    // Restaurar valores financieros por defecto
+    const defaults = {
+      activoCorriente: 1962820, pasivoCorriente: 2182994, totalActivo: 3223517,
+      totalPasivo: 2659112, utilidadNeta: 375026, patrimonioNeto: 564405
+    };
+    Object.entries(defaults).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    });
+
+    localStorage.removeItem(BORRADOR_KEY);
+    state.evaluacionModificada = false;
+    updateScores();
+    actualizarHeaderMeta();
+    actualizarProgreso();
+
+    if (!sinConfirmar) showMessage("🧹 Formulario limpio");
+  }
+
+  // ============================================================
+  // HISTORIAL
+  // ============================================================
+  function renderHistorial() {
+    const tbody = document.getElementById('historialTbody');
+    if (state.historial.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:20px;">No hay evaluaciones registradas aún.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = state.historial.map((h, idx) => {
+      const badgeCls =
+        h.total >= 86 ? "badge-bajo" :
+        h.total >= 80 ? "badge-medio" :
+        h.total >= 70 ? "badge-medioalto" :
+        h.total >= 50 ? "badge-alto" : "badge-muyalto";
+      const fecha = new Date(h.fechaRegistro).toLocaleString("es-VE");
+      return `<tr>
+        <td><small>${escapeHtml(fecha)}</small></td>
+        <td><strong>${escapeHtml(h.info.proveedor)}</strong></td>
+        <td>${escapeHtml(h.info.rif)}</td>
+        <td>${escapeHtml(h.info.tipoProveedor)}</td>
+        <td>${escapeHtml(h.info.evaluador)}</td>
+        <td>${h.total.toFixed(1)}%</td>
+        <td><span class="badge-hist ${badgeCls}">${escapeHtml(h.criticidad)}</span></td>
+        <td>
+          <button class="btn btn-sm btn-outline-primary" onclick="verInformeHistorial(${idx})">
+            <i class="bi bi-file-text"></i> Informe
+          </button>
+          <button class="btn btn-sm btn-outline-danger" onclick="eliminarHistorial(${idx})">
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  window.verInformeHistorial = function(idx) {
+    const h = state.historial[idx];
+    if (!h) return;
+    state.historialSeleccionadoIdx = idx;
+    document.getElementById('modalInformeTitulo').textContent = `Informe Ejecutivo · ${h.info.proveedor}`;
+    document.getElementById('modalInformeBody').innerHTML = h.reportHtml;
+
+    const modalEl = document.getElementById('modalInforme');
+    state.modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    state.modalInstance.show();
+  };
+
+  window.eliminarHistorial = function(idx) {
+    if (!confirm("¿Eliminar esta evaluación del historial?")) return;
+    state.historial.splice(idx, 1);
+    localStorage.setItem(HISTORIAL_KEY, JSON.stringify(state.historial));
+    renderHistorial();
+  };
+
+  window.limpiarHistorial = function() {
+    if (!confirm("¿Vaciar todo el historial de evaluaciones?")) return;
+    state.historial = [];
+    localStorage.removeItem(HISTORIAL_KEY);
+    renderHistorial();
+  };
+
+  // ============================================================
+  // EXPORTAR CSV
+  // ============================================================
+  function descargarCSV(filename, filas) {
+    const csv = filas.map(f => f.map(cel => `"${String(cel ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  window.exportarHistorialExcel = function() {
+    if (state.historial.length === 0) {
+      alert("No hay evaluaciones registradas para exportar.");
+      return;
+    }
+    const filas = [
+      ["HISTORIAL DE PROVEEDORES EVALUADOS"],
+      [],
+      ["Fecha registro","Proveedor","RIF/NIT","Tipo","Evaluador","Código empleado","Actividad económica","Puntaje %","Criticidad","Legal","Financiera","Operativa","Tecnológica","Calidad"],
+      ...state.historial.map(h => [
+        new Date(h.fechaRegistro).toLocaleString("es-VE"),
+        h.info.proveedor, h.info.rif, h.info.tipoProveedor, h.info.evaluador, h.info.codigoEmpleado,
+        h.info.actividadEconomica, h.total.toFixed(1), h.criticidad,
+        h.scores.legal.toFixed(1), h.scores.financiera.toFixed(1), h.scores.operativa.toFixed(1),
+        h.scores.tecnologica.toFixed(1), h.scores.calidad.toFixed(1)
+      ])
+    ];
+    descargarCSV("Historial_Proveedores.csv", filas);
+  };
+
+  // ============================================================
+  // EXPORTAR PDF (HISTORIAL)
+  // ============================================================
+  window.exportarHistorialPDF = function() {
+    if (state.historialSeleccionadoIdx < 0) return;
+    const h = state.historial[state.historialSeleccionadoIdx];
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+    doc.setFillColor(0, 51, 102);
+    doc.rect(0, 0, 210, 22, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(13);
+    doc.text("Informe Ejecutivo de Evaluación de Proveedor", 14, 12);
+    doc.setFontSize(9);
+    doc.text("Sistema de Scoring por Dimensiones - Bancaribe", 14, 18);
+
+    let y = 30;
+    doc.setTextColor(30, 58, 95);
+    doc.setFontSize(13);
+    doc.text(h.info.proveedor, 14, y); y += 6;
+    doc.setFontSize(9);
+    doc.setTextColor(80, 80, 80);
+    doc.text(`RIF: ${h.info.rif} · Tipo: ${h.info.tipoProveedor} · Evaluador: ${h.info.evaluador}`, 14, y); y += 6;
+    doc.text(`Fecha evaluación: ${h.info.fecha} · Puntaje: ${h.total.toFixed(1)}% · Criticidad: ${h.criticidad}`, 14, y);
+    y += 10;
+
+    doc.autoTable({
+      startY: y,
+      head: [["Dimensión", "Puntaje", "Máximo"]],
+      body: [
+        ["Legal y Regulatoria", h.scores.legal.toFixed(1), MAX_PUNTOS.legal],
+        ["Financiera", h.scores.financiera.toFixed(1), MAX_PUNTOS.financiera],
+        ["Operativa", h.scores.operativa.toFixed(1), MAX_PUNTOS.operativa],
+        ["Tecnológica", h.scores.tecnologica.toFixed(1), MAX_PUNTOS.tecnologica],
+        ["Calidad", h.scores.calidad.toFixed(1), MAX_PUNTOS.calidad]
+      ],
+      styles: { fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [0, 51, 102], textColor: 255 }
+    });
+
+    doc.save(`Informe_Proveedor_${h.info.proveedor.replace(/\s+/g, '_')}.pdf`);
+  };
+
+  // ============================================================
+  // EXPORTAR PDF (EVALUACIÓN ACTUAL)
+  // ============================================================
+  window.exportToPDF = function() {
+    if (!validarFormulario()) return;
+    const r = generateReport();
+    const { info, scores, total, criticidad } = r;
+
+    const btn = document.getElementById('btnPDF');
+    btn.disabled = true;
+    btn.textContent = '⏳ Generando...';
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      doc.setFillColor(0, 51, 102);
+      doc.rect(0, 0, 210, 22, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("Evaluación de Riesgos de Proveedores", 14, 12);
+      doc.setFontSize(9);
+      doc.text("Bancaribe - Sistema de Scoring por Dimensiones", 14, 18);
+
+      doc.setTextColor(50, 50, 50);
+      doc.setFontSize(10);
+      let y = 30;
+      doc.text(`Proveedor: ${info.proveedor}`, 14, y); y += 6;
+      doc.text(`RIF/NIT: ${info.rif}`, 14, y); y += 6;
+      doc.text(`Evaluador: ${info.evaluador} (${info.codigoEmpleado})`, 14, y); y += 6;
+      doc.text(`Fecha evaluación: ${info.fecha}`, 14, y); y += 10;
+
+      doc.autoTable({
+        startY: y,
+        head: [["Dimensión", "Puntaje obtenido", "Máximo"]],
+        body: [
+          ["Legal y Regulatoria", scores.legal.toFixed(1), MAX_PUNTOS.legal],
+          ["Financiera", scores.financiera.toFixed(1), MAX_PUNTOS.financiera],
+          ["Operativa", scores.operativa.toFixed(1), MAX_PUNTOS.operativa],
+          ["Tecnológica", scores.tecnologica.toFixed(1), MAX_PUNTOS.tecnologica],
+          ["Calidad", scores.calidad.toFixed(1), MAX_PUNTOS.calidad]
+        ],
+        styles: { fontSize: 9, cellPadding: 3 },
+        headStyles: { fillColor: [0, 51, 102], textColor: 255 }
+      });
+
+      y = doc.lastAutoTable.finalY + 8;
+      doc.setFontSize(12);
+      doc.setTextColor(0, 51, 102);
+      doc.text(`Puntuación total: ${total.toFixed(1)}%`, 14, y); y += 6;
+      doc.text(`Nivel de criticidad: ${criticidad}`, 14, y);
+
+      doc.save(`Evaluacion_Proveedor_${info.proveedor.replace(/\s+/g, '_')}.pdf`);
+      showMessage("✅ PDF generado correctamente");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📄 PDF';
+    }
+  };
+
+  // ============================================================
+  // INICIALIZACIÓN
+  // ============================================================
+  function init() {
+    renderRequirements('legal', 'legal-requirements');
+    renderRequirements('operativa', 'operativa-requirements');
+    renderRequirements('tecnologica', 'tecnologica-requirements');
+    renderRequirements('calidad', 'calidad-requirements');
+    renderFinancialContent();
+    setDefaultDate();
+
+    // Restaurar borrador si existe
+    restaurarBorrador();
+
+    // Navegación de tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabId = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (tabId === 'historial') renderHistorial();
+      });
+    });
+
+    // Limpiar estado al cerrar modal
+    document.getElementById('modalInforme').addEventListener('hidden.bs.modal', () => {
+      state.historialSeleccionadoIdx = -1;
+    });
+
+    // Marcar cambios + autoguardar + actualizar header
+    document.addEventListener('input', (e) => {
+      state.evaluacionModificada = true;
+      if (e.target.id === 'proveedorNombre' || e.target.id === 'fechaEvaluacion') {
+        actualizarHeaderMeta();
+      }
+      autoguardarBorrador();
+    }, true);
+
+    document.addEventListener('change', () => {
+      state.evaluacionModificada = true;
+      actualizarHeaderMeta();
+      autoguardarBorrador();
+    }, true);
+
+    // Confirmar antes de salir si hay datos sin guardar
+    document.querySelector('.top-back')?.addEventListener('click', (e) => {
+      const proveedor = document.getElementById('proveedorNombre')?.value?.trim();
+      const hayDatos = state.evaluacionModificada && proveedor;
+      if (hayDatos) {
+        e.preventDefault();
+        if (confirm('⚠️ Tienes una evaluación en curso sin guardar.\n\n¿Seguro que deseas salir y perder los cambios?')) {
+          window.location.href = e.currentTarget.href;
+        }
+      }
+    });
+
+    updateScores();
+    actualizarHeaderMeta();
+    renderHistorial();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

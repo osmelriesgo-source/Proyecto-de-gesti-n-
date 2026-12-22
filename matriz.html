@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matriz de Riesgo Operacional</title>
+  
+  <!-- Bootstrap CSS y JS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Librerías para Exportar a PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  
+  <style>
+    :root {
+      --primary: #2d365a;
+      --primary-light: #313e69;
+      --secondary: #f4f6f9;
+      --text-main: #333;
+      --text-muted: #666;
+      --border: #dde3ea;
+      --white: #ffffff;
+      
+      --risk-bajo: #38b000;       
+      --risk-medio: #ffd60a;      
+      --risk-medioalto: #ff8c00;  
+      --risk-alto: #d90429;       
+      --risk-muyalto: #8b0000;    
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--secondary); color: var(--text-main); line-height: 1.6; }
+
+    .topbar { position: sticky; top: 0; z-index: 1000; }
+    header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; padding: 24px 32px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    header h1 { font-size: 1.8rem; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { font-size: 0.95rem; opacity: 0.8; }
+
+    .tabs { display: flex; gap: 4px; background: var(--white); padding: 0 32px; border-bottom: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); align-items: center; justify-content: center; overflow-x: auto; }
+    .tab { background: none; border: none; padding: 16px 24px; cursor: pointer; font-size: 1rem; font-weight: 500; color: var(--text-muted); border-bottom: 3px solid transparent; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px; white-space: nowrap; text-decoration: none; }
+    .tab:hover { background: #f8f9fa; color: var(--primary); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    .reports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 280px)); gap: 20px; }
+    .report-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+    .report-card:hover { transform: translateY(-3px); border-color: var(--primary-light); box-shadow: 0 6px 16px rgba(30,58,95,0.12); }
+    .report-card-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #e9f2fa; font-size: 1.5rem; margin-bottom: 14px; }
+    .report-card h3 { color: var(--primary); font-size: 1.05rem; margin-bottom: 6px; }
+    .report-card p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 0; }
+
+    main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+    .tab-content { display: none; animation: fadeIn 0.3s; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
+    .kpi { background: var(--white); padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid var(--primary); display: flex; flex-direction: column; }
+    .kpi-alto { border-left-color: var(--risk-alto); }
+    .kpi-medio { border-left-color: var(--risk-medioalto); }
+    .kpi-num { font-size: 2.5rem; font-weight: 700; color: var(--primary); line-height: 1; }
+    .kpi-lbl { font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .chart-box { background: var(--white); padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .chart-box h3 { font-size: 1.1rem; margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    .bar-row { display: flex; align-items: center; margin-bottom: 12px; gap: 12px; font-size: 0.9rem; }
+    .bar-lbl { width: 90px; font-weight: 500; }
+    .bar-track { flex: 1; background: #e9ecef; height: 20px; border-radius: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+    .bar-val { width: 30px; text-align: right; font-weight: 600; }
+    .bar-bajo { background: var(--risk-bajo); }
+    .bar-medio { background: var(--risk-medio); }
+    .bar-medioalto { background: var(--risk-medioalto); }
+    .bar-alto { background: var(--risk-alto); }
+    .bar-muyalto { background: var(--risk-muyalto); }
+
+    .heatmap-dual-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1100px) { .heatmap-dual-container { grid-template-columns: 1fr; } }
+
+    .hm-card { background: var(--white); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 20px; border: 1px solid var(--border); }
+    .hm-card-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+    .hm-card-header h3 { font-size: 1.2rem; color: var(--primary); margin-bottom: 5px; font-weight: 700; }
+    .hm-card-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .hm-grid-wrapper { display: flex; align-items: stretch; }
+    .hm-y-title { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 0.9rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; padding-right: 10px; }
+    .hm-grid-inner { display: flex; flex-direction: column; flex: 1; }
+    .hm-grid { display: grid; grid-template-columns: 80px repeat(5, 1fr); grid-template-rows: repeat(5, 50px); gap: 4px; text-align: center; }
+    .hm-y-cell { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 5px; }
+    .hm-cell { display: flex; align-items: center; justify-content: center; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05); position: relative; }
+    .hm-badge { background: #fff; color: var(--primary); font-size: 1.1rem; font-weight: 800; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.3); cursor: pointer; transition: transform 0.2s, background 0.2s; }
+    .hm-badge:hover { transform: scale(1.15); background: #f8f9fa; color: #000; }
+
+    .hm-x-labels { display: grid; grid-template-columns: 80px repeat(5, 1fr); margin-top: 8px; gap: 4px; }
+    .hm-x-cell { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-align: center; line-height: 1.2; }
+    .hm-x-title { text-align: center; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); margin-top: 10px; padding-left: 80px; }
+
+    .report-container { background: var(--white); padding: 32px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    .report-header { border-bottom: 2px solid var(--primary); padding-bottom: 12px; margin-bottom: 16px; }
+    .report-header h2 { font-size: 1.7rem; color: var(--primary); font-weight: 700; margin-bottom: 4px; }
+    .report-header p { color: var(--text-muted); font-size: 0.9rem; }
+    .report-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--text-muted); font-size: 0.8rem; }
+    .exec-summary-box { background: #f8f9fa; border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; }
+    .exec-summary-box h3 { font-size: 1rem; color: var(--primary); margin-bottom: 4px; }
+    .exec-summary-box p { font-size: 0.9rem; line-height: 1.45; color: var(--text-main); }
+    .report-section-title { font-size: 1.05rem; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 5px; margin: 16px 0 8px; font-weight: 600; }
+    .report-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .report-kpi { background: #f8f9fa; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 4px; padding: 9px 12px; }
+    .report-kpi-num { display: block; font-size: 1.5rem; line-height: 1.1; font-weight: 700; color: var(--primary); }
+    .report-kpi-label { display: block; margin-top: 4px; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+    .top-risks-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 8px; }
+    .top-risks-table th { background: var(--primary); color: white; padding: 7px 8px; text-align: left; font-size: 0.75rem; font-weight: 600; }
+    .top-risks-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); font-size: 0.78rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .top-risks-table .badge { padding: 3px 6px; font-size: 0.7rem; }
+    .top-risks-table tr:hover { background: #f8f9fa; }
+    .report-footer { text-align: center; margin-top: 14px; padding-top: 8px; border-top: 1px solid #ddd; color: #888; font-size: 0.72rem; }
+
+    .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; background: var(--white); padding: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .toolbar input, .toolbar select { padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--primary); }
+    .toolbar #filtroTexto { flex: 1 1 360px; width: auto; min-width: 250px; min-height: 46px; padding: 11px 14px 11px 42px; border-radius: 8px; background-color: var(--white); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 14px center; background-size: 18px; }
+    .toolbar #filtroCriticidad { flex: 0 1 260px; width: auto; min-width: 220px; min-height: 46px; border-radius: 8px; }
+    .toolbar .export-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid transparent; border-radius: 6px; color: white; font-size: 0.9rem; font-weight: 600; white-space: nowrap; transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+    .toolbar .export-button:hover { color: white; box-shadow: 0 3px 8px rgba(0,0,0,0.16); }
+    .toolbar .export-button-excel { background: #217346; }
+    .toolbar .export-button-excel:hover { background: #195c39; }
+    .toolbar .export-button-pdf { background: #b42332; }
+    .toolbar .export-button-pdf:hover { background: #921c29; }
+    .table-wrap { background: var(--white); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+    thead { background: #f8f9fa; border-bottom: 2px solid var(--border); }
+    th { padding: 14px 16px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; display: inline-block; text-align: center; }
+    .badge-bajo { background: #d4edda; color: #155724; }
+    .badge-medio { background: #fff3cd; color: #856404; }
+    .badge-medioalto { background: #ffe5d0; color: #9c4221; }
+    .badge-alto { background: #f8d7da; color: #721c24; }
+    .badge-muyalto { background: #721c24; color: white; }
+
+    .form-grid { display: flex; flex-direction: column; gap: 16px; }
+    .accordion { background: var(--white); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+    .accordion-header { background: #f8f9fa; padding: 18px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 600; color: var(--primary); transition: background 0.3s; user-select: none; }
+    .accordion-header:hover { background: #e9ecef; }
+    .accordion-header.active { border-bottom: 1px solid var(--border); background: #e2e8f0; }
+    .accordion-icon { transition: transform 0.3s; font-size: 1.2rem; }
+    .accordion-header.active .accordion-icon { transform: rotate(180deg); }
+    .accordion-content { padding: 24px; display: none; animation: fadeIn 0.3s; }
+    .accordion-content.active { display: block; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    label { display: flex; flex-direction: column; font-size: 0.9rem; font-weight: 500; color: var(--text-muted); gap: 6px; }
+    label.full { width: 100%; margin-bottom: 16px; }
+    
+    input, textarea { padding: 11px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; font-family: inherit; outline: none; transition: all 0.2s ease; width: 100%; background: var(--white); color: var(--text-main); }
+    input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1); }
+    textarea { resize: vertical; }
+    
+    select { appearance: none; -webkit-appearance: none; -moz-appearance: none; padding: 11px 14px; padding-right: 40px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; font-family: inherit; color: var(--text-main); background-color: var(--white); outline: none; width: 100%; cursor: pointer; transition: all 0.2s ease; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e3a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+    select:hover { border-color: #b0c4de; background-color: #f8fafc; }
+    select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1); }
+
+    .readout-box { background: #e9f2fa; border: 1px solid #b8d4ea; padding: 12px 16px; border-radius: 6px; font-size: 1.05rem; color: var(--primary); margin-top: 10px; display: flex; align-items: center; gap: 10px; font-weight: 600; transition: all 0.3s ease; }
+    .readout-box strong { font-size: 1.3rem; color: inherit; }
+    .readout-bajo { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+    .readout-medio { background: #fff3cd; border-color: #ffeeba; color: #856404; }
+    .readout-medioalto { background: #ffe5d0; border-color: #f5c6cb; color: #9c4221; }
+    .readout-alto { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+    .readout-muyalto { background: #721c24; border-color: #5c161d; color: white; }
+
+    .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px; padding-bottom: 20px; }
+
+    @media (max-width: 900px) {
+      .charts-container { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      header { padding: 16px; }
+      main { padding: 16px; }
+      .tabs { padding: 0 16px; overflow-x: auto; justify-content: flex-start; }
+      .toolbar #filtroTexto, .toolbar #filtroCriticidad { flex: 1 1 100%; width: 100%; min-width: 0; }
+      .report-kpis { grid-template-columns: repeat(2, 1fr); }
+      .report-container { padding: 20px; }
+    }
+
+    @page { size: A4 portrait; margin: 9mm; }
+    @media print {
+      body { background: white; font-size: 9pt; line-height: 1.25; }
+      .topbar, .toolbar, .form-actions, .modal { display: none !important; }
+      main { padding: 0; max-width: 100%; }
+      .tab-content { display: none !important; }
+      #informe { display: block !important; }
+      .report-container { box-shadow: none; padding: 0; }
+      .report-header { padding-bottom: 7px; margin-bottom: 9px; }
+      .report-header h2 { font-size: 16pt; }
+      .report-header p { font-size: 8pt; }
+      .report-meta { font-size: 7.5pt; margin-top: 5px; }
+      .exec-summary-box { padding: 8px 10px; margin-bottom: 9px; }
+      .exec-summary-box h3 { font-size: 9pt; }
+      .exec-summary-box p { font-size: 8pt; line-height: 1.3; }
+      .report-section-title { font-size: 9.5pt; margin: 10px 0 5px; padding-bottom: 3px; }
+      .report-kpis { gap: 6px; margin-bottom: 8px; }
+      .report-kpi { padding: 6px 8px; }
+      .report-kpi-num { font-size: 14pt; }
+      .report-kpi-label { font-size: 6.5pt; }
+      .top-risks-table { margin-top: 4px; }
+      .top-risks-table th { background: #eee !important; color: black !important; border-bottom: 1px solid #444; }
+      .top-risks-table th, .top-risks-table td { padding: 5px 6px; font-size: 7pt; }
+      .top-risks-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .report-footer { margin-top: 8px; padding-top: 5px; font-size: 6.5pt; }
+      .badge-bajo { background: #d4edda !important; color: #155724 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-medio { background: #fff3cd !important; color: #856404 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-medioalto { background: #ffe5d0 !important; color: #9c4221 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-alto { background: #f8d7da !important; color: #721c24 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-muyalto { background: #721c24 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <header style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+      <div>
+        <h1>Matriz de Riesgo Operacional</h1>
+        <p class="subtitle">Sistema de identificación, evaluación y mitigación de riesgos</p>
+      </div>
+      <a href="index.html" style="display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.35); background:rgba(255,255,255,0.1); color:white; font-size:0.88rem; font-weight:600; text-decoration:none; white-space:nowrap;">
+        ← Volver al Panel
+      </a>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+      <button class="tab" data-tab="nuevo">➕ Nuevo Riesgo</button>
+      <button class="tab" data-tab="mapacalor">🔥 Mapa de Calor</button>
+      <button class="tab" data-tab="matriz">📋 Matriz de Riesgo</button>
+      <button class="tab" data-tab="informe">📑 Informe Ejecutivo</button>
+      <a class="tab" href="buscar_riesgos.html" style="text-decoration:none;">📚 Historial de Riesgos</a>      
+    </nav>
+  </div>
+
+  <main>
+    <section id="dashboard" class="tab-content active">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="charts-container">
+        <div class="chart-box">
+          <h3>Distribución por Criticidad Inherente</h3>
+          <div id="chartInherente" class="bar-chart"></div>
+        </div>
+        <div class="chart-box">
+          <h3>Distribución por Criticidad Residual</h3>
+          <div id="chartResidual" class="bar-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="nuevo" class="tab-content">
+      <form id="formRiesgo" class="form-grid">
+        <input type="hidden" id="editId">
+        
+        <div class="accordion">
+          <div class="accordion-header active">1. Identificación del Riesgo <span class="accordion-icon">▼</span></div>
+          <div class="accordion-content active">
+            <div class="form-row">
+              <label>Ref <input type="number" id="ref" required></label>
+              <label>Fecha Identificación <input type="date" id="fechaIdentificacion" required></label>
+              <label>Proceso <select id="proceso" required></select></label>
+            </div>
+            <div class="form-row">
+              <label>Etapa del Proceso <select id="etapaProceso"></select></label>
+              <label>Área que gestiona <select id="areaGestiona"></select></label>
+            </div>
+            <div class="form-row">
+              <label>Unidad 2da línea <select id="unidad2daLinea"></select></label>
+              <label>Unidad 1ra línea <select id="unidad1raLinea"></select></label>
+            </div>
+            <label class="full">Situación de Riesgo <textarea id="situacionRiesgo" rows="2" required></textarea></label>
+            <label class="full">Posibles Causas <textarea id="posiblesCausas" rows="2"></textarea></label>
+            <label class="full">Posibles Impactos <textarea id="posiblesImpactos" rows="2"></textarea></label>
+          </div>
+        </div>
+
+        <div class="accordion">
+          <div class="accordion-header">2. Categorización BIS <span class="accordion-icon">▼</span></div>
+          <div class="accordion-content">
+            <div class="form-row">
+              <label>Factor de Riesgo <select id="factorRiesgo"></select></label>
+              <label>Categoría Nivel I <select id="categoriaNivelI"></select></label>
+            </div>
+            <div class="form-row">
+              <label>Categoría Nivel II <select id="categoriaNivelII"></select></label>
+              <label>Categoría Nivel III <select id="categoriaNivelIII"></select></label>
+            </div>
+            <label class="full">Tipo de Impacto <select id="tipoImpacto"></select></label>
+          </div>
+        </div>
+
+        <div class="accordion">
+          <div class="accordion-header">3. Evaluación Inherente <span class="accordion-icon">▼</span></div>
+          <div class="accordion-content">
+            <div class="form-row">
+              <label>Impacto <select id="impacto"></select></label>
+              <label>Posibilidad <select id="posibilidad"></select></label>
+            </div>
+            <div class="readout-box" id="boxInherente">
+              Criticidad Inherente: <strong id="outInherente">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion">
+          <div class="accordion-header">4. Control y Evaluación Residual <span class="accordion-icon">▼</span></div>
+          <div class="accordion-content">
+            <div class="form-row">
+              <label>¿Existe control? <select id="control"><option>Seleccione</option> <option>Si</option><option>No</option></select></label>
+              <label>Responsable <input type="text" id="responsable"></label>
+            </div>
+            <label class="full">Descripción del Control <textarea id="descripcionControl" rows="2"></textarea></label>
+            <div class="form-row">
+              <label>Tipo de Control <select id="tipoControl"></select></label>
+              <label>Método de Control <select id="metodoControl"></select></label>
+            </div>
+            <div class="form-row">
+              <label>Valor Control Impacto <input type="number" step="0.5" id="valorControlImpacto" value="0"></label>
+              <label>Valor Control Posibilidad <input type="number" step="0.5" id="valorControlPosibilidad" value="0"></label>
+            </div>
+            <div class="readout-box" id="boxResidual">
+              Criticidad Residual: <strong id="outResidual">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion">
+          <div class="accordion-header">5. Plan de Mitigación <span class="accordion-icon">▼</span></div>
+          <div class="accordion-content">
+            <div class="form-row">
+              <label>Acción <select id="accion"></select></label>
+              <label>Responsable Plan <input type="text" id="responsablePlan"></label>
+              <label>% Avance (0 a 1) <input type="number" step="0.01" min="0" max="1" id="porcentajeAvance"></label>
+            </div>
+            <label class="full">Propuesta de Riesgo <textarea id="propuestaPlanMitigacion" rows="2"></textarea></label>
+            <label class="full">Plan de Mitigación (Ejecutado) <textarea id="planMitigacion" rows="2"></textarea></label>
+            <div class="form-row">
+              <label>Fecha Inicio <input type="date" id="fechaInicio"></label>
+              <label>Última Actualización <input type="date" id="fechaActualizacion"></label>
+              <label>Fecha Fin <input type="date" id="fechaFin"></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions" style="align-items: center; padding-top: 15px;">
+          <div class="btn-group">
+            <button type="submit" class="btn btn-success" style="font-weight: 600;">💾 Guardar Riesgo</button>
+            <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="visually-hidden">Toggle Dropdown</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><button class="dropdown-item" type="submit">Guardar y Cerrar</button></li>
+              <li><button class="dropdown-item" type="button" onclick="guardarYLimpiar()">Guardar y Crear Otro</button></li>
+            </ul>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" class="btn btn-warning" style="font-weight: 600; color: #000;">⚙️ Acciones</button>
+            <button type="button" class="btn btn-warning dropdown-toggle dropdown-toggle-split" style="color: #000;" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="visually-hidden">Toggle Dropdown</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="#" onclick="document.querySelector('[data-tab=\'mapacalor\']').click()">Ver Mapa de Calor</a></li>
+              <li><a class="dropdown-item" href="#" onclick="document.querySelector('[data-tab=\'matriz\']').click()">Ver Matriz Completa</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="#" onclick="exportarPDF()">Exportar Matriz a PDF</a></li>
+              <li><a class="dropdown-item" href="#" onclick="exportarExcel()">Exportar Matriz a Excel</a></li>
+            </ul>
+          </div>
+
+          <button type="button" id="btnCancelar" class="btn btn-secondary" style="font-weight: 600;">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="mapacalor" class="tab-content">
+      <div class="heatmap-dual-container">
+        <div class="hm-card">
+          <div class="hm-card-header">
+            <h3>Mapa de Calor: Riesgo Inherente</h3>
+            <p>Evaluación sin considerar controles</p>
+          </div>
+          <div class="hm-grid-wrapper">
+            <div class="hm-y-title">Probabilidad</div>
+            <div class="hm-grid-inner">
+              <div class="hm-grid" id="heatmapGridInherente"></div>
+              <div class="hm-x-labels">
+                <div></div>
+                <div class="hm-x-cell">Bajo</div>
+                <div class="hm-x-cell">Medio</div>
+                <div class="hm-x-cell">Medio Alto</div>
+                <div class="hm-x-cell">Alto</div>
+                <div class="hm-x-cell">Muy Alto</div>
+              </div>
+              <div class="hm-x-title">Impacto</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hm-card">
+          <div class="hm-card-header">
+            <h3>Mapa de Calor: Riesgo Residual</h3>
+            <p>Evaluación considerando los controles</p>
+          </div>
+          <div class="hm-grid-wrapper">
+            <div class="hm-y-title">Probabilidad</div>
+            <div class="hm-grid-inner">
+              <div class="hm-grid" id="heatmapGridResidual"></div>
+              <div class="hm-x-labels">
+                <div></div>
+                <div class="hm-x-cell">Bajo</div>
+                <div class="hm-x-cell">Medio</div>
+                <div class="hm-x-cell">Medio Alto</div>
+                <div class="hm-x-cell">Alto</div>
+                <div class="hm-x-cell">Muy Alto</div>
+              </div>
+              <div class="hm-x-title">Impacto</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matriz" class="tab-content">
+      <div class="toolbar">
+        <input type="search" id="filtroTexto" aria-label="Buscar en la matriz de riesgos" placeholder="Buscar por proceso, riesgo o responsable...">
+        <select id="filtroCriticidad" aria-label="Filtrar por criticidad">
+          <option value="">Todas las criticidades</option>
+          <option>Bajo</option><option>Medio</option><option>Medio Alto</option>
+          <option>Alto</option><option>Muy Alto</option>
+        </select>
+        <button id="btnExportExcel" class="btn export-button export-button-excel" onclick="exportarExcel()">📊 Exportar Excel</button>
+        <button id="btnExportPdf" class="btn export-button export-button-pdf" onclick="exportarPDF()">📄 Exportar PDF</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tablaRiesgos">
+          <thead>
+            <tr>
+              <th>Ref</th><th>Proceso</th><th>Situación de Riesgo</th>
+              <th>Impacto</th><th>Posibilidad</th><th>Crit. Inherente</th>
+              <th>Control</th><th>Crit. Residual</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="informe" class="tab-content">
+      <div class="report-container">
+        <div class="report-header">
+          <h2>Informe Ejecutivo de Riesgos Operacionales</h2>
+          <p>Resumen del perfil de riesgo, controles y acciones prioritarias</p>
+          <div class="report-meta">
+            <span>Fecha de corte: <strong id="fechaInforme"></strong></span>
+            <span>Clasificación: Uso interno</span>
+          </div>
+        </div>
+
+        <div class="exec-summary-box">
+          <h3>Resumen ejecutivo</h3>
+          <p id="textoResumenEjecutivo">Cargando información...</p>
+        </div>
+
+        <h3 class="report-section-title">Indicadores clave</h3>
+        <div class="report-kpis" id="kpiGridInforme"></div>
+
+        <h3 class="report-section-title">Riesgos prioritarios (máximo 5)</h3>
+        <table class="top-risks-table">
+          <colgroup>
+            <col style="width: 7%">
+            <col style="width: 17%">
+            <col style="width: 32%">
+            <col style="width: 14%">
+            <col style="width: 14%">
+            <col style="width: 16%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Proceso</th>
+              <th>Situación de riesgo</th>
+              <th>Inherente</th>
+              <th>Residual</th>
+              <th>Responsable</th>
+            </tr>
+          </thead>
+          <tbody id="tablaTopRiesgos"></tbody>
+        </table>
+
+        <div class="report-footer">
+          Informe generado automáticamente por el Sistema de Gestión de Riesgos.
+        </div>
+      </div>
+
+      <div class="toolbar" style="justify-content: flex-end; background: transparent; box-shadow: none; margin: 16px 0 0;">
+        <button class="btn btn-danger" onclick="window.print()">🖨️ Descargar Informe en PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="modalRiesgos" tabindex="-1" aria-labelledby="modalRiesgosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header" style="background: var(--primary); color: white;">
+          <h5 class="modal-title" id="modalRiesgosLabel">Riesgos en esta celda</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Proceso</th>
+                <th>Situación de Riesgo</th>
+                <th>Criticidad</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="modalTablaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NIVELES = { "Bajo": 1, "Medio": 2, "Medio Alto": 3, "Alto": 4, "Muy Alto": 5 };
+    
+    function criticidadTexto(n) {
+      if (n <= 2) return "Bajo";
+      if (n <= 5) return "Medio";
+      if (n <= 14) return "Medio Alto";
+      if (n <= 16) return "Alto";
+      return "Muy Alto";
+    }
+    
+    function getColorCriticidad(n) {
+      if (n <= 2) return "var(--risk-bajo)";
+      if (n <= 5) return "var(--risk-medio)";
+      if (n <= 14) return "var(--risk-medioalto)";
+      if (n <= 16) return "var(--risk-alto)";
+      return "var(--risk-muyalto)";
+    }
+
+    const FACTORES_RIESGO = ["Seleccione","Personas","Procesos","Sistemas","Eventos Externos"];
+    const LISTA_PROCESOS = ["Seleccione","Originación de Crédito", "Gestión de Tesorería", "Atención al Cliente", "Gestión de Riesgos", "Tecnología (TI)", "Cumplimiento Normativo"];
+    const LISTA_ETAPAS = ["Seleccione","Planeación", "Ejecución", "Monitoreo", "Cierre"];
+    const LISTA_AREAS = ["Seleccione","Financiera", "Operaciones", "Tecnología", "Comercial", "Riesgos", "Auditoría", "Recursos Humanos"];
+    const LISTA_UNIDADES = ["Seleccione","Ninguna", "Riesgos", "TI", "Operaciones", "Finanzas", "Cumplimiento"];
+    const TIPOS_IMPACTO = ["Seleccione","Financiero","Legal","Reputación","Afectación de Clientes","Financiero y Legal","Financiero y Reputación"];
+    const TIPOS_CONTROL = ["Seleccione","Preventivo","Detectivo","Correctivo","SinControl"];
+    const METODOS_CONTROL = ["Seleccione","Manual","Automático","Mixto","SinControl"];
+    const ACCIONES = ["Seleccione","Eliminar el riesgo","Mitigar el riesgo","Transferir el riesgo","Aceptar el riesgo"];
+
+    const CATEGORIAS_BIS = {
+      "1-Fraude Interno": {
+        "1.1 - Actividades no autorizadas": ["1.1.1 - Operaciones no registradas (intencionalmente)", "1.1.2 - Operaciones no autorizadas (con pérdidas pecuniaria)", "1.1.3 - Valoración errónea de posiciones (Intencional)", "1.1.4 - Ingreso no autorizado o con niveles excesivos a los sistemas de información", "1.1.5 - Asignación de accesos a los sistemas de información con capacidades que exceden la definición funcional"],
+        "1.2 - Hurto y Fraude Interno": ["1.2.1 - Fraude interno", "1.2.2 - Depósitos sin valor", "1.2.3 - Hurto Interno", "1.2.4 - Extorsión", "1.2.5 - Malversación", "1.2.6 - Robo Interno", "1.2.7 - Apropiación indebida de activos", "1.2.8 - Destrucción dolosa de activos", "1.2.9 - Falsificación Interno", "1.2.10 - Utilización de cheques sin fondos (Interna)", "1.2.11 - Contrabando", "1.2.12 - Apropiación de cuentas, de identidad, etc", "1.2.13 - Incumplimiento de políticas normas procedimientos y marco legal", "1.2.14 - Evasión de impuestos (intencional)", "1.2.15 - Soborno", "1.2.16 - Cohecho", "1.2.17 - Abuso de información privilegiada ( no a favor del banco)"],
+        "1.3 - Malversación y Daños a la Propiedad": [],
+        "1.4 - Robo de dinero o de información": []
+      },
+      "2-Fraude Externo": {
+        "2.1 - Fraude Externo": ["2.1.1 - Fraude Externo", "2.1.2 - Hurto Externo", "2.1.3 - Robo Externo", "2.1.4 - Falsificación Externo", "2.1.5 - Utilización de cheques sin fondos (Externa)"],
+        "2.2 - Seguridad de los Sistemas": ["2.2.1 - Daños por intromisión en los sistemas informáticos.", "2.2.2 - Robo de información (con pérdidas pecuniarias).", "2.2.3 - Inadecuada configuración en la infraestructura tecnológica para servicios externos.", "2.2.4 - Escasa protección de malware (virus, Spyware, spam, etc.)"]
+      },
+      "3-Relaciones Laborales y Seguridad en el Puesto de Trabajo": {
+        "3.1 - Relaciones laborales": ["3.1.1 - Fallas en cuestiones relativas a remuneración, prestaciones sociales, extinción de contratos", "3.1.2 - Fallas en la contratación de personal", "3.1.3 - Ausencia o fallas en la sensibilización, capacitación y entrenamiento del personal", "3.1.4 - Ausencia o fallas en la evaluación de desempeño", "3.1.5 - Ausencia o fallas en el proceso disciplinario", "3.1.6 - Fallas en la terminación o cambio de contrato laboral", "3.1.7 - Alta rotación del personal", "3.1.8 - Ausencia de personal suplente", "3.1.9 - Exceso de carga laboral", "3.1.10 - Acumulación de vacaciones (más de 2)", "3.1.11 - Ausencia o fallas de niveles de autorización", "3.1.12 - Ausencia o fallas en la segregación de funciones", "3.1.13 - Ausencia o fallas en el proceso de supervisión", "3.1.14 - Alta dependencia del personal clave.", "3.1.15 - Personal con habilidades y competencias inadecuadas para los cargos críticos.", "3.1.16 - Indemnización al empleado.", "3.1.17 - Demandas Procedentes.", "3.1.18 - Multas y Penalizaciones.", "3.1.19 - Imposibilidad de ejercer acciones legales."],
+        "3.2 - Higiene y seguridad en el trabajo": ["3.2.1 - Responsabilidad sobre los riesgos inherentes al puesto de trabajo.", "3.2.2 - Infracciones a las normas de higiene y seguridad ocupacional.", "3.2.3 - Indemnizaciones imprevistas a los empleados que sufran accidentes o enfermedades laborales."],
+        "3.3 - Diversidad y discriminación": ["3.3.1 - Todo tipo de discriminación."]
+      },
+      "4-Clientes, Productos y Prácticas Empresariales": {
+        "4.1 - Adecuación, divulgación de información y confianza": ["4.1.1 - Abuso de Confianza.", "4.1.2 - Incumplimiento de pautas, criterios, lineamientos, directrices.", "4.1.3 - Adecuación a las políticas know your costumer (KYC)", "4.1.4 - Divulgación de información (know your costumer KYC, etc)", "4.1.5 - Quebrantamiento de la privacidad de información sobre clientes ", "4.1.6 - Ventas Agresivas", "4.1.7 - Confusión de cuentas de clientes", "4.1.8 - Abuso de información confidencial", "4.1.9 - Inadecuadas prácticas en la implementación de los mecanismos de guarda de confidencialidad para los datos sensitivos y/o en tránsito."],
+        "4.2 - Prácticas empresariales o de mercado improcedentes": ["4.2.1 - Prácticas restrictivas de la competencia", "4.2.2 - Prácticas comerciales imprudentes", "4.2.3 - Prácticas de mercado improcedentes", "4.2.4 - Manipulación del mercado", "4.2.5 - Abuso de información privilegiada ( a favor de la empresa)", "4.2.6 - Actividades no autorizadas", "4.2.7 - Blanqueo de capitales", "4.2.8 - Alto tiempo de respuesta al cliente", "4.2.9 - Cobro indebido de comisión al cliente", "4.2.10 - Incremento de reclamos", "4.2.11 - Pérdidas de Clientes", "4.2.12 - Pérdida de cuota de mercado"],
+        "4.3 - Productos y servicios defectuosos": ["4.3.1 - Defectos del producto o servicio (no autorizado, etc)", "4.3.2 - Error de los modelos de productos o servicios", "4.3.3 - Falta de protección o inadecuada implementación en las prestaciones a los clientes por los canales tecnológicos (ATM's, Internet, IVR,APP, etc.)."],
+        "4.4 - Selección, patrocinio y riesgos": ["4.4.1 - Ausencia de investigación a clientes conforme a las directrices", "4.4.2 - Superación de los límites de riesgo frente a clientes"],
+        "4.5 - Actividades de asesoramiento": ["4.5.1 - Litigios sobre resultados de las actividades de asesoramiento"]
+      },
+      "5-Daños en Activos Físicos": {
+        "5.1 - Desastres y otros acontecimientos": ["5.1.1 - Pérdidas por desastres naturales", "5.1.2 - Pérdidas por causas externas (terrorismo, vandalismo, colapso de infraestructura)", "5.1.3 - Pérdidas por fallas en la infraestructura tecnológica", "5.1.4 - Daños y Desastres a la Infraestructura"],
+        "5.2 - Terremotos / Sismos": ["5.2.1 - Error Humano", "5.2.2 - Virus", "5.2.3 - Sabotaje por parte de empleados "],
+        "5.3 - Inundaciones / desbordamientos": [],
+        "5.4 - Huracanes, tifones o tormentas severas": [],
+        "5.5 - Erupciones volcánicas": [],
+        "5.6 - Actos Vándalicos": [],
+        "5.7 - Robo / Hurto en las Instalaciones": []
+      },
+      "6-Interrupciones en el Negocio y Fallos en los Sistemas": {
+        "6.1 - Incidencias y Fallas en la Disponibilidad de los Sistemas y Procesos de Negocios": ["6.1.1 - Fallas en Hardware", "6.1.2 - Fallas en Software", "6.1.3 - Fallas en los sistemas operativos", "6.1.4 - Fallas en los sistemas de información", "6.1.5 - Problemas y/o inadecuada gestión en las telecomunicaciones", "6.1.6 - Fallas en la Red (interna)", "6.1.7 - Interrupción eléctrica", "6.1.8 - Interrupción en la prestación de otros servicios públicos (agua, transporte, etc)", "6.1.9 - Interrupción en la operatoria en los canales de servicios", "6.1.10 - Impacto de Malware / virus", "6.1.11 - Pérdida de Información", "6.1.12 - Ausencia de licenciamiento / Vencimiento", "6.1.13 - Inadecuada separación de ambientes", "6.1.14 - Fallas en la planificación de las capacidades de los sistemas", "6.1.15 - Afectación sistema contable", "6.1.16 - Errores de programación", "6.1.17 - Indisponibilidad de los ambientes"],
+        "6.2 - Seguridad de Información": ["6.2.1 - Errores de data", "6.2.2 - Fallas en los sistemas de seguridad", "6.2.3 - Incumplimiento de Políticas y procedimientos de respaldo y recuperación de información", "6.2.4 -  Alteraciones en las bases de datos por inadecuada configuración en la seguridad", "6.2.5 - Robo de Activos de Información", "6.2.6 - Pérdidas de Activos de Información"]
+      },
+      "7-Ejecución, Entrega y Gestión de Procesos": {
+        "7.1 - Recepción, ejecución y mantenimiento de operaciones": ["7.1.1 - Comunicación defectuosa", "7.1.2 - Errores de validación en integridad en la introducción de datos, mantenimiento o descarga de datos.", "7.1.3 - Incumplimiento de plazos o de responsabilidades", "7.1.4 - Ejecución errónea de modelos / sistemas", "7.1.5 - Fallas por inadecuado control de correlación en el procesamiento de sistemas.", "7.1.6 - Error contable / atribución a entidades erróneas", "7.1.7 - Errores en otras tareas.", "7.1.8 - Fallo en la entrega.", "7.1.9 - Fallas en la distribución de los datos o información generada", "7.1.10 - Fallo en la gestión del colateral", "7.1.11 - Mantenimiento de datos de referencia", "7.1.12 - Carencia de estudio socio económico financiero", "7.1.13 - Ausencia o fallas en la automatización de los procesos subprocesos o actividades (procesos manuales)", "7.1.14 - Procesos engorrosos o Reprocesos", "7.1.15 - Ausencia o desactualización (documentación de procesos)", "7.1.16 - Alto tiempo de respuesta de espera de requerimientos", "7.1.17 -  Aprobación inadecuada o indebida de transacciones", "7.1.18 - Colapso de la operatividad de otras áreas ", "7.1.19 - Incremento de costos operativos", "7.1.20 - Ingreso, dividendos y comisiones dejadas de percibir"],
+        "7.2 - Seguimiento y presentación de informes": ["7.2.1 - Incumplimiento de la obligación de informar", "7.2.2 - Inexactitud de informes externos (con generación de pérdidas)", "7.2.3 - Fallas, inadecuación o carencias en el registro de las actividades en la infraestructura tecnológica para el procesamiento de los datos.", "7.2.4 - Fallas, inadecuación o carencias en el registro de las actividades de los sistemas de información"],
+        "7.3 - Aceptación de clientes y documentación": ["7.3.1 - Inexistencia de autorizaciones", "7.3.2 - Rechazos de clientes", "7.3.3 - Fallas o ausencia de expedientes", "7.3.4 - Expediente incompleto / Fallas en el Mantenimiento de datos de clientes", "7.3.5 - extravío de expedientes (completo o parte de este)"],
+        "7.4 - Gestión de cuentas de clientes": ["7.4.1 - Acceso no autorizado a cuentas de clientes", "7.4.2 - Registros incorrectos de clientes (con generación de pérdidas)", "7.4.3 - Pérdida o daño de activos de clientes por negligencia", "7.4.4 - Inadecuada configuración en los accesos de los sistemas de información"],
+        "7.5 - Contrapartes comerciales": ["7.5.1 - Fallo de contrapartes distintas de clientes", "7.5.2 - Otros litigios con contrapartes distintas de clientes"],
+        "7.6 - Distribuidores y Proveedores": ["7.6.1 - Fallas en la contratación de proveedores", "7.6.2 - Subcontratación", "7.6.3 - Litigios con distribuidores o proveedores", "7.6.4 - Fallas en los prestadores de servicios", "7.6.5 - Desaparición de proveedores"]
+      }
+    };
+
+    let riesgos = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      cargarDatos();
+      llenarSelects();
+      configurarEventos();
+      renderTodo();
+    });
+
+    function cargarDatos() {
+      const data = localStorage.getItem("riesgos_v4");
+      if (data) { riesgos = JSON.parse(data); } 
+      else {
+        riesgos = [
+          {
+            id: "R-001", ref: 1, fechaIdentificacion: "2026-02-02",
+            proceso: "Tecnología (TI)", etapaProceso: "Monitoreo", areaGestiona: "Tecnología", unidad2daLinea: "Riesgos", unidad1raLinea: "TI",
+            situacionRiesgo: "Posible desconocimiento sobre la arquitectura de la plataforma SUAF.",
+            posiblesCausas: "Ausencia de documentación actualizada.", posiblesImpactos: "Errores operativos.",
+            factorRiesgo: "Personas", categoriaNivelI: "1-Fraude Interno", categoriaNivelII: "1.1 - Actividades no autorizadas", categoriaNivelIII: "1.1.1 - Operaciones no registradas (intencionalmente)", tipoImpacto: "Reputación",
+            impacto: "Muy Alto", posibilidad: "Alto", control: "Si", descripcionControl: "Manual Técnico", tipoControl: "Correctivo", metodoControl: "Manual", responsable: "TI",
+            valorControlImpacto: 2, valorControlPosibilidad: 1, accion: "Mitigar", propuestaPlanMitigacion: "Capacitación", planMitigacion: "Manual", responsablePlan: "TI", porcentajeAvance: 0.3, 
+            fechaInicio: "2026-10-01", fechaActualizacion: "", fechaFin: "2026-12-31"
+          },
+          {
+            id: "R-002", ref: 2, fechaIdentificacion: "2026-03-15",
+            proceso: "Gestión de Tesorería", etapaProceso: "Ejecución", areaGestiona: "Financiera", unidad2daLinea: "Finanzas", unidad1raLinea: "Tesorería",
+            situacionRiesgo: "Retraso en la conciliación bancaria diaria.",
+            posiblesCausas: "Falta de automatización.", posiblesImpactos: "Multas regulatorias.",
+            factorRiesgo: "Procesos", categoriaNivelI: "7-Ejecución, Entrega y Gestión de Procesos", categoriaNivelII: "7.2 - Seguimiento y presentación de informes", categoriaNivelIII: "7.2.1 - Incumplimiento de la obligación de informar", tipoImpacto: "Financiero",
+            impacto: "Alto", posibilidad: "Muy Alto", control: "Si", descripcionControl: "Doble validación manual", tipoControl: "Detectivo", metodoControl: "Manual", responsable: "Finanzas",
+            valorControlImpacto: 1, valorControlPosibilidad: 2, accion: "Mitigar", propuestaPlanMitigacion: "Comprar software", planMitigacion: "En proceso", responsablePlan: "Finanzas", porcentajeAvance: 0.5, 
+            fechaInicio: "2026-01-01", fechaActualizacion: "", fechaFin: "2026-06-30"
+          },
+          {
+            id: "R-003", ref: 3, fechaIdentificacion: "2026-04-10",
+            proceso: "Atención al Cliente", etapaProceso: "Planeación", areaGestiona: "Operaciones", unidad2daLinea: "Riesgos", unidad1raLinea: "Ops",
+            situacionRiesgo: "Fuga de información de clientes por correos masivos sin copia oculta.",
+            posiblesCausas: "Falta de capacitación.", posiblesImpactos: "Demandas legales.",
+            factorRiesgo: "Personas", categoriaNivelI: "4-Clientes, Productos y Prácticas Empresariales", categoriaNivelII: "4.1 - Adecuación, divulgación de información y confianza", categoriaNivelIII: "4.1.5 - Quebrantamiento de la privacidad de información sobre clientes ", tipoImpacto: "Legal",
+            impacto: "Muy Alto", posibilidad: "Medio", control: "No", descripcionControl: "", tipoControl: "SinControl", metodoControl: "SinControl", responsable: "",
+            valorControlImpacto: 0, valorControlPosibilidad: 0, accion: "Mitigar", propuestaPlanMitigacion: "Bloquear correos externos", planMitigacion: "Pendiente", responsablePlan: "TI", porcentajeAvance: 0.1, 
+            fechaInicio: "2026-05-01", fechaActualizacion: "", fechaFin: "2026-08-31"
+          }
+        ];
+        guardarDatos();
+      }
+    }
+    
+    function guardarDatos() { localStorage.setItem("riesgos_v4", JSON.stringify(riesgos)); }
+
+    function calcularInherente(r) {
+      const i = NIVELES[r.impacto] || 0; const p = NIVELES[r.posibilidad] || 0;
+      if (!i || !p) return { num: 0, txt: "—" };
+      const n = i * p; return { num: n, txt: criticidadTexto(n) };
+    }
+    
+    function calcularResidual(r) {
+      const i = NIVELES[r.impacto] || 0; const p = NIVELES[r.posibilidad] || 0;
+      if (!i || !p) return { num: 0, txt: "—" };
+      const iRes = Math.max(1, i - (parseFloat(r.valorControlImpacto) || 0));
+      const pRes = Math.max(1, p - (parseFloat(r.valorControlPosibilidad) || 0));
+      const n = iRes * pRes; return { num: n, txt: criticidadTexto(n) };
+    }
+
+    function getNivelesMapa(r, tipo) {
+      const i = NIVELES[r.impacto] || 0; 
+      const p = NIVELES[r.posibilidad] || 0;
+      if (tipo === 'inherente') return { i: i, p: p, score: i * p };
+      const iRes = Math.max(1, i - (parseFloat(r.valorControlImpacto) || 0));
+      const pRes = Math.max(1, p - (parseFloat(r.valorControlPosibilidad) || 0));
+      return { i: iRes, p: pRes, score: iRes * pRes };
+    }
+
+    function renderTodo() { renderKPIs(); renderTabla(); renderCharts(); renderHeatmapsDual(); renderInformeEjecutivo(); }
+
+    function renderKPIs() {
+      const total = riesgos.length;
+      const altos = riesgos.filter(r => ["Alto","Muy Alto"].includes(calcularInherente(r).txt)).length;
+      const residualesAltos = riesgos.filter(r => ["Alto","Muy Alto"].includes(calcularResidual(r).txt)).length;
+      const avance = total ? (riesgos.reduce((s,r)=>s+(parseFloat(r.porcentajeAvance)||0),0)/total*100).toFixed(0) : 0;
+      
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi"><span class="kpi-num">${total}</span><span class="kpi-lbl">Riesgos Totales</span></div>
+        <div class="kpi kpi-alto"><span class="kpi-num">${altos}</span><span class="kpi-lbl">Inherentes Críticos</span></div>
+        <div class="kpi kpi-medio"><span class="kpi-num">${residualesAltos}</span><span class="kpi-lbl">Residuales Críticos</span></div>
+        <div class="kpi"><span class="kpi-num">${avance}%</span><span class="kpi-lbl">Avance Planes</span></div>`;
+    }
+
+    function renderTabla() {
+      const tbody = document.querySelector("#tablaRiesgos tbody");
+      const t = document.getElementById("filtroTexto").value.toLowerCase();
+      const c = document.getElementById("filtroCriticidad").value;
+      const filtrados = riesgos.filter(r => {
+        const txt = (r.proceso+" "+r.situacionRiesgo+" "+r.responsable).toLowerCase();
+        const ci = calcularInherente(r).txt; const cr = calcularResidual(r).txt;
+        return (!t || txt.includes(t)) && (!c || ci === c || cr === c);
+      });
+
+      tbody.innerHTML = filtrados.map(r => {
+        const ci = calcularInherente(r); const cr = calcularResidual(r);
+        return `<tr>
+          <td>${r.ref}</td>
+          <td><strong>${r.proceso}</strong></td>
+          <td>${r.situacionRiesgo.substring(0, 70)}...</td>
+          <td>${r.impacto}</td><td>${r.posibilidad}</td>
+          <td><span class="badge badge-${ci.txt.replace(/ /g,"").toLowerCase()}">${ci.txt} (${ci.num})</span></td>
+          <td>${r.control}</td>
+          <td><span class="badge badge-${cr.txt.replace(/ /g,"").toLowerCase()}">${cr.txt} (${cr.num})</span></td>
+          <td>
+            <button class="btn-sm" onclick="editarRiesgo('${r.id}')">✏️</button>
+            <button class="btn-sm btn-danger" onclick="eliminarRiesgo('${r.id}')">🗑️</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderCharts() {
+      const m = { "Bajo":0,"Medio":0,"Medio Alto":0,"Alto":0,"Muy Alto":0 };
+      riesgos.forEach(r => { m[calcularInherente(r).txt]++; });
+      const m2 = { "Bajo":0,"Medio":0,"Medio Alto":0,"Alto":0,"Muy Alto":0 };
+      riesgos.forEach(r => { m2[calcularResidual(r).txt]++; });
+
+      const draw = (elId, data) => {
+        const max = Math.max(...Object.values(data), 1);
+        document.getElementById(elId).innerHTML = Object.entries(data).map(([k,v]) =>
+          `<div class="bar-row">
+            <span class="bar-lbl">${k}</span>
+            <div class="bar-track"><div class="bar-fill bar-${k.replace(/ /g,"").toLowerCase()}" style="width:${(v/max*100)}%"></div></div>
+            <span class="bar-val">${v}</span>
+          </div>`).join("");
+      };
+      draw("chartInherente", m); draw("chartResidual", m2);
+    }
+
+    function renderHeatmapsDual() {
+      generarMapa("heatmapGridInherente", "inherente");
+      generarMapa("heatmapGridResidual", "residual");
+    }
+
+    function generarMapa(gridId, tipo) {
+      const grid = document.getElementById(gridId);
+      let html = "";
+      const etiquetasY = ["Bajo", "Medio", "Medio Alto", "Alto", "Muy Alto"];
+      const etiquetasX = ["Bajo", "Medio", "Medio Alto", "Alto", "Muy Alto"];
+      for (let i = 5; i >= 1; i--) {
+        html += `<div class="hm-y-cell">${etiquetasY[i-1]}</div>`;
+        for (let p = 1; p <= 5; p++) {
+          const num = i * p;
+          const color = getColorCriticidad(num);
+          const riesgosEnCelda = riesgos.filter(r => {
+            const niveles = getNivelesMapa(r, tipo);
+            return niveles.i === i && niveles.p === p;
+          });
+          const count = riesgosEnCelda.length;
+          const riesgosIds = riesgosEnCelda.map(r => r.id).join(",");
+          html += `<div class="hm-cell" style="background: ${color};" title="Impacto: ${etiquetasY[i-1]} / Posibilidad: ${etiquetasX[p-1]} (Criticidad: ${num})">
+            ${count > 0 ? `<span class="hm-badge" onclick="abrirModalRiesgos('${riesgosIds}', '${tipo}')">${count}</span>` : ''}
+          </div>`;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderInformeEjecutivo() {
+      document.getElementById("fechaInforme").textContent = new Date().toLocaleString();
+      const total = riesgos.length;
+      const criticosInh = riesgos.filter(r => ["Alto","Muy Alto"].includes(calcularInherente(r).txt)).length;
+      const criticosRes = riesgos.filter(r => ["Alto","Muy Alto"].includes(calcularResidual(r).txt)).length;
+      const reduccion = criticosInh - criticosRes;
+      const porcentajeReduccion = criticosInh > 0 ? Math.round((reduccion / criticosInh) * 100) : 0;
+
+      document.getElementById("kpiGridInforme").innerHTML = `
+        <div class="report-kpi"><span class="report-kpi-num">${total}</span><span class="report-kpi-label">Riesgos identificados</span></div>
+        <div class="report-kpi"><span class="report-kpi-num">${criticosInh}</span><span class="report-kpi-label">Críticos inherentes</span></div>
+        <div class="report-kpi"><span class="report-kpi-num">${criticosRes}</span><span class="report-kpi-label">Críticos residuales</span></div>
+        <div class="report-kpi"><span class="report-kpi-num">${porcentajeReduccion}%</span><span class="report-kpi-label">Reducción de criticidad</span></div>
+      `;
+
+      let resumenText = `Actualmente el sistema registra un total de <strong>${total} riesgos</strong>. `;
+      if (criticosInh > 0) {
+        resumenText += `De estos, <strong>${criticosInh} riesgos</strong> fueron clasificados inicialmente con criticidad ALTA o MUY ALTA (Riesgo Inherente). `;
+        if (criticosRes < criticosInh) {
+          resumenText += `Gracias a la implementación de controles, se ha logrado mitigar y reducir la criticidad de <strong>${reduccion} riesgos</strong>, dejando solo <strong>${criticosRes} riesgos</strong> en niveles críticos residuales. Esto representa una eficacia de mitigación del <strong>${porcentajeReduccion}%</strong>. `;
+        } else if (criticosRes === criticosInh) {
+          resumenText += `Sin embargo, la evaluación residual indica que <strong>los controles actuales no han sido suficientes</strong> para reducir el nivel de criticidad. Se requiere acción inmediata. `;
+        }
+      } else {
+        resumenText += `A la fecha, <strong>no se reportan riesgos con criticidad alta</strong> en la evaluación inherente. El perfil de riesgo se mantiene bajo control. `;
+      }
+      resumenText += `La Alta Dirección debe enfocar sus esfuerzos en los riesgos residuales críticos detallados a continuación.`;
+      document.getElementById("textoResumenEjecutivo").innerHTML = resumenText;
+
+      const topRiesgos = riesgos
+        .filter(r => ["Alto","Muy Alto"].includes(calcularInherente(r).txt) || ["Alto","Muy Alto"].includes(calcularResidual(r).txt))
+        .sort((a, b) => calcularResidual(b).num - calcularResidual(a).num)
+        .slice(0, 5);
+
+      const tbodyTop = document.getElementById("tablaTopRiesgos");
+      if (topRiesgos.length === 0) {
+        tbodyTop.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px;">No hay riesgos críticos registrados.</td></tr>`;
+      } else {
+        tbodyTop.innerHTML = topRiesgos.map(r => {
+          const ci = calcularInherente(r); const cr = calcularResidual(r);
+          return `<tr>
+            <td><strong>${r.ref}</strong></td>
+            <td>${r.proceso}</td>
+            <td>${r.situacionRiesgo.substring(0, 80)}...</td>
+            <td><span class="badge badge-${ci.txt.replace(/ /g,"").toLowerCase()}">${ci.txt}</span></td>
+            <td><span class="badge badge-${cr.txt.replace(/ /g,"").toLowerCase()}">${cr.txt}</span></td>
+            <td>${r.responsablePlan || 'No asignado'}</td>
+          </tr>`;
+        }).join("");
+      }
+    }
+
+    window.abrirModalRiesgos = function(idsString, tipoMapa) {
+      const ids = idsString.split(",");
+      const riesgosFiltrados = riesgos.filter(r => ids.includes(r.id));
+      const tbody = document.getElementById("modalTablaBody");
+      tbody.innerHTML = riesgosFiltrados.map(r => {
+        const niveles = getNivelesMapa(r, tipoMapa);
+        const crit = criticidadTexto(niveles.score);
+        return `<tr>
+          <td>${r.ref}</td>
+          <td>${r.proceso}</td>
+          <td>${r.situacionRiesgo.substring(0, 50)}...</td>
+          <td><span class="badge badge-${crit.replace(/ /g,"").toLowerCase()}">${crit}</span></td>
+          <td><button class="btn btn-sm btn-primary" onclick="cerrarModalYEditar('${r.id}')">✏️ Editar</button></td>
+        </tr>`;
+      }).join("");
+      new bootstrap.Modal(document.getElementById('modalRiesgos')).show();
+    };
+
+    window.cerrarModalYEditar = function(id) {
+      const modalEl = document.getElementById('modalRiesgos');
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+      editarRiesgo(id);
+    };
+
+    function llenarSelects() {
+      const opt = arr => arr.map(v=>`<option>${v}</option>`).join("");
+      document.getElementById("proceso").innerHTML = opt(LISTA_PROCESOS);
+      document.getElementById("etapaProceso").innerHTML = opt(LISTA_ETAPAS);
+      document.getElementById("areaGestiona").innerHTML = opt(LISTA_AREAS);
+      document.getElementById("unidad2daLinea").innerHTML = opt(LISTA_UNIDADES);
+      document.getElementById("unidad1raLinea").innerHTML = opt(LISTA_UNIDADES);
+      document.getElementById("factorRiesgo").innerHTML = opt(FACTORES_RIESGO);
+      document.getElementById("categoriaNivelI").innerHTML = opt(Object.keys(CATEGORIAS_BIS));
+      document.getElementById("categoriaNivelII").innerHTML = "";
+      document.getElementById("categoriaNivelIII").innerHTML = "";
+      document.getElementById("tipoImpacto").innerHTML = opt(TIPOS_IMPACTO);
+      document.getElementById("tipoControl").innerHTML = opt(TIPOS_CONTROL);
+      document.getElementById("metodoControl").innerHTML = opt(METODOS_CONTROL);
+      document.getElementById("accion").innerHTML = opt(ACCIONES);
+      document.getElementById("impacto").innerHTML = opt(Object.keys(NIVELES));
+      document.getElementById("posibilidad").innerHTML = opt(Object.keys(NIVELES));
+    }
+
+    function configurarEventos() {
+      document.querySelectorAll(".tab[data-tab]").forEach(t => {
+        t.addEventListener("click", () => {
+          document.querySelectorAll(".tab[data-tab]").forEach(x => x.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach(x => x.classList.remove("active"));
+          t.classList.add("active");
+          document.getElementById(t.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.querySelectorAll(".accordion-header").forEach(header => {
+        header.addEventListener("click", () => {
+          const isActive = header.classList.contains("active");
+          document.querySelectorAll(".accordion-header").forEach(h => h.classList.remove("active"));
+          document.querySelectorAll(".accordion-content").forEach(c => c.classList.remove("active"));
+          if (!isActive) {
+            header.classList.add("active");
+            header.nextElementSibling.classList.add("active");
+          }
+        });
+      });
+
+      document.getElementById("categoriaNivelI").addEventListener("change", function() {
+        const nivel1 = this.value;
+        const nivel2Options = CATEGORIAS_BIS[nivel1] || {};
+        document.getElementById("categoriaNivelII").innerHTML = Object.keys(nivel2Options).map(v=>`<option>${v}</option>`).join("");
+        document.getElementById("categoriaNivelII").dispatchEvent(new Event("change"));
+      });
+
+      document.getElementById("categoriaNivelII").addEventListener("change", function() {
+        const nivel1 = document.getElementById("categoriaNivelI").value;
+        const nivel2 = this.value;
+        const nivel3Options = (CATEGORIAS_BIS[nivel1] && CATEGORIAS_BIS[nivel1][nivel2]) || [];
+        document.getElementById("categoriaNivelIII").innerHTML = nivel3Options.map(v=>`<option>${v}</option>`).join("");
+      });
+      
+      document.getElementById("filtroTexto").addEventListener("input", renderTabla);
+      document.getElementById("filtroCriticidad").addEventListener("change", renderTabla);
+      
+      document.getElementById("formRiesgo").addEventListener("input", () => {
+        const temp = leerFormulario();
+        const ci = calcularInherente(temp); const cr = calcularResidual(temp);
+        document.getElementById("outInherente").textContent = ci.txt + " (" + ci.num + ")";
+        document.getElementById("outResidual").textContent = cr.txt + " (" + cr.num + ")";
+        const aplicarColor = (boxId, txtRiesgo) => {
+          const box = document.getElementById(boxId);
+          box.className = "readout-box";
+          if (txtRiesgo === "Bajo") box.classList.add("readout-bajo");
+          else if (txtRiesgo === "Medio") box.classList.add("readout-medio");
+          else if (txtRiesgo === "Medio Alto") box.classList.add("readout-medioalto");
+          else if (txtRiesgo === "Alto") box.classList.add("readout-alto");
+          else if (txtRiesgo === "Muy Alto") box.classList.add("readout-muyalto");
+        };
+        aplicarColor("boxInherente", ci.txt);
+        aplicarColor("boxResidual", cr.txt);
+      });
+
+      document.getElementById("formRiesgo").addEventListener("submit", e => {
+        e.preventDefault();
+        const data = leerFormulario();
+        if (data.id) {
+          const idx = riesgos.findIndex(r => r.id === data.id);
+          if (idx >= 0) riesgos[idx] = { ...riesgos[idx], ...data };
+        } else {
+          data.id = "R-" + String(Date.now()).slice(-3);
+          riesgos.push(data);
+        }
+        guardarDatos(); renderTodo(); limpiarFormulario();
+        document.querySelector('[data-tab="matriz"]').click();
+      });
+
+      document.getElementById("btnCancelar").addEventListener("click", limpiarFormulario);
+    }
+
+    function leerFormulario() {
+      const g = id => document.getElementById(id).value;
+      return {
+        id: g("editId") || null, ref: parseInt(g("ref"))||0,
+        fechaIdentificacion: g("fechaIdentificacion"), proceso: g("proceso"),
+        etapaProceso: g("etapaProceso"), areaGestiona: g("areaGestiona"),
+        unidad2daLinea: g("unidad2daLinea"), unidad1raLinea: g("unidad1raLinea"),
+        situacionRiesgo: g("situacionRiesgo"), posiblesCausas: g("posiblesCausas"),
+        posiblesImpactos: g("posiblesImpactos"),
+        factorRiesgo: g("factorRiesgo"), categoriaNivelI: g("categoriaNivelI"),
+        categoriaNivelII: g("categoriaNivelII"), categoriaNivelIII: g("categoriaNivelIII"),
+        tipoImpacto: g("tipoImpacto"),
+        impacto: g("impacto"), posibilidad: g("posibilidad"),
+        control: g("control"), descripcionControl: g("descripcionControl"),
+        tipoControl: g("tipoControl"), metodoControl: g("metodoControl"),
+        responsable: g("responsable"), valorControlImpacto: parseFloat(g("valorControlImpacto"))||0,
+        valorControlPosibilidad: parseFloat(g("valorControlPosibilidad"))||0,
+        accion: g("accion"), propuestaPlanMitigacion: g("propuestaPlanMitigacion"),
+        planMitigacion: g("planMitigacion"), responsablePlan: g("responsablePlan"),
+        porcentajeAvance: parseFloat(g("porcentajeAvance"))||0,
+        fechaInicio: g("fechaInicio"), fechaActualizacion: g("fechaActualizacion"), fechaFin: g("fechaFin")
+      };
+    }
+
+    function cargarEnFormulario(r) {
+      document.getElementById("editId").value = r.id || "";
+      document.getElementById("ref").value = r.ref || "";
+      document.getElementById("fechaIdentificacion").value = r.fechaIdentificacion || "";
+      document.getElementById("proceso").value = r.proceso || "";
+      document.getElementById("etapaProceso").value = r.etapaProceso || "";
+      document.getElementById("areaGestiona").value = r.areaGestiona || "";
+      document.getElementById("unidad2daLinea").value = r.unidad2daLinea || "";
+      document.getElementById("unidad1raLinea").value = r.unidad1raLinea || "";
+      document.getElementById("situacionRiesgo").value = r.situacionRiesgo || "";
+      document.getElementById("posiblesCausas").value = r.posiblesCausas || "";
+      document.getElementById("posiblesImpactos").value = r.posiblesImpactos || "";
+      document.getElementById("factorRiesgo").value = r.factorRiesgo || "";
+      if (r.categoriaNivelI) {
+        document.getElementById("categoriaNivelI").value = r.categoriaNivelI;
+        document.getElementById("categoriaNivelI").dispatchEvent(new Event("change"));
+        if (r.categoriaNivelII) {
+          document.getElementById("categoriaNivelII").value = r.categoriaNivelII;
+          document.getElementById("categoriaNivelII").dispatchEvent(new Event("change"));
+          if (r.categoriaNivelIII) document.getElementById("categoriaNivelIII").value = r.categoriaNivelIII;
+        }
+      }
+      document.getElementById("tipoImpacto").value = r.tipoImpacto || "";
+      document.getElementById("impacto").value = r.impacto || "Medio";
+      document.getElementById("posibilidad").value = r.posibilidad || "Medio";
+      document.getElementById("control").value = r.control || "Si";
+      document.getElementById("descripcionControl").value = r.descripcionControl || "";
+      document.getElementById("tipoControl").value = r.tipoControl || "";
+      document.getElementById("metodoControl").value = r.metodoControl || "";
+      document.getElementById("responsable").value = r.responsable || "";
+      document.getElementById("valorControlImpacto").value = r.valorControlImpacto || 0;
+      document.getElementById("valorControlPosibilidad").value = r.valorControlPosibilidad || 0;
+      document.getElementById("accion").value = r.accion || "";
+      document.getElementById("propuestaPlanMitigacion").value = r.propuestaPlanMitigacion || "";
+      document.getElementById("planMitigacion").value = r.planMitigacion || "";
+      document.getElementById("responsablePlan").value = r.responsablePlan || "";
+      document.getElementById("porcentajeAvance").value = r.porcentajeAvance || 0;
+      document.getElementById("fechaInicio").value = r.fechaInicio || "";
+      document.getElementById("fechaActualizacion").value = r.fechaActualizacion || "";
+      document.getElementById("fechaFin").value = r.fechaFin || "";
+      document.getElementById("formRiesgo").dispatchEvent(new Event("input"));
+    }
+
+    function limpiarFormulario() {
+      document.getElementById("formRiesgo").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("categoriaNivelI").dispatchEvent(new Event("change"));
+      document.getElementById("formRiesgo").dispatchEvent(new Event("input"));
+      document.querySelectorAll(".accordion-header").forEach((h, i) => {
+        if (i === 0) h.classList.add("active"); else h.classList.remove("active");
+      });
+      document.querySelectorAll(".accordion-content").forEach((c, i) => {
+        if (i === 0) c.classList.add("active"); else c.classList.remove("active");
+      });
+    }
+
+    window.guardarYLimpiar = function() {
+      document.getElementById("formRiesgo").dispatchEvent(new Event("submit"));
+      document.querySelectorAll(".accordion-header").forEach((h, i) => {
+        if (i === 0) h.classList.add("active"); else h.classList.remove("active");
+      });
+      document.querySelectorAll(".accordion-content").forEach((c, i) => {
+        if (i === 0) c.classList.add("active"); else c.classList.remove("active");
+      });
+    };
+
+    window.editarRiesgo = function(id) {
+      const r = riesgos.find(x => x.id === id);
+      if (r) { cargarEnFormulario(r); document.querySelector('[data-tab="nuevo"]').click(); }
+    };
+
+    window.eliminarRiesgo = function(id) {
+      if (confirm("¿Eliminar este riesgo?")) {
+        riesgos = riesgos.filter(r => r.id !== id);
+        guardarDatos(); renderTodo();
+      }
+    };
+
+    function exportarPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      doc.setFontSize(16); doc.text("Matriz de Riesgo Operacional", 14, 15);
+      doc.setFontSize(10); doc.text("Generado: " + new Date().toLocaleString(), 14, 22);
+      const body = riesgos.map(r => {
+        const ci = calcularInherente(r); const cr = calcularResidual(r);
+        return [r.ref, r.proceso, r.situacionRiesgo.substring(0,50)+"...", r.impacto, r.posibilidad, `${ci.txt} (${ci.num})`, `${cr.txt} (${cr.num})`, r.responsablePlan || ""];
+      });
+      doc.autoTable({
+        startY: 28,
+        head: [["Ref","Proceso","Situación de Riesgo","Impacto","Posibilidad","Crit. Inherente","Crit. Residual","Responsable"]],
+        body: body, styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 },
+        columnStyles: { 1: { cellWidth: 40 }, 2: { cellWidth: 60 } }
+      });
+      doc.save("Matriz_Riesgo.pdf");
+    }
+
+    window.exportarExcel = function() {
+      const cabeceras = [
+        "Ref", "Fecha Identificación", "Proceso", "Etapa del Proceso", "Área que gestiona", 
+        "Unidad 2da línea", "Unidad 1ra línea", "Situación de Riesgo", "Posibles Causas", 
+        "Posibles Impactos", "Factor de Riesgo", "Categoría Nivel I", "Categoría Nivel II", 
+        "Categoría Nivel III", "Tipo de Impacto", "Impacto (Inherente)", "Posibilidad (Inherente)", 
+        "Criticidad Inherente", "¿Existe control?", "Responsable Control", "Descripción del Control", 
+        "Tipo de Control", "Método de Control", "Valor Control Impacto", "Valor Control Posibilidad", 
+        "Criticidad Residual", "Acción", "Propuesta de Plan", "Plan de Mitigación (Ejecutado)", 
+        "Responsable Plan", "% Avance", "Fecha Inicio", "Última Actualización", "Fecha Fin"
+      ];
+      const filas = riesgos.map(r => {
+        const ci = calcularInherente(r);
+        const cr = calcularResidual(r);
+        return [
+          r.ref || "", r.fechaIdentificacion || "", r.proceso || "", r.etapaProceso || "", r.areaGestiona || "",
+          r.unidad2daLinea || "", r.unidad1raLinea || "", r.situacionRiesgo || "", r.posiblesCausas || "",
+          r.posiblesImpactos || "", r.factorRiesgo || "", r.categoriaNivelI || "", r.categoriaNivelII || "",
+          r.categoriaNivelIII || "", r.tipoImpacto || "", r.impacto || "", r.posibilidad || "",
+          `${ci.txt} (${ci.num})`, r.control || "", r.responsable || "", r.descripcionControl || "",
+          r.tipoControl || "", r.metodoControl || "", r.valorControlImpacto || 0, r.valorControlPosibilidad || 0,
+          `${cr.txt} (${cr.num})`, r.accion || "", r.propuestaPlanMitigacion || "", r.planMitigacion || "",
+          r.responsablePlan || "", r.porcentajeAvance || 0, r.fechaInicio || "", r.fechaActualizacion || "", r.fechaFin || ""
+        ];
+      });
+      const contenidoCSV = [
+        cabeceras.join(";"),
+        ...filas.map(fila => fila.map(celda => `"${String(celda).replace(/"/g, '""')}"`).join(";"))
+      ].join("\n");
+      const blob = new Blob(["\uFEFF" + contenidoCSV], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Matriz_Riesgo.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>

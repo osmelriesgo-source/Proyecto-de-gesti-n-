@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Control · Sistema de Gestión de Riesgo Operacional | Bancaribe</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    /* ============================================================
+       SISTEMA DE DISEÑO (Design Tokens)
+       ============================================================ */
+    :root {
+      /* Marca */
+      --bc-primary: #003366;
+      --bc-primary-light: #1e4d7d;
+      --bc-primary-dark: #002244;
+      --bc-accent: #0099CC;
+      --bc-accent-hover: #0077a3;
+
+      /* Superficies */
+      --bg-body: #F5F7FA;
+      --bg-surface: #ffffff;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f8fafc;
+
+      /* Texto */
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --text-inverse: #ffffff;
+
+      /* Bordes y sombras */
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.12);
+      --shadow-xl: 0 20px 44px rgba(0, 51, 102, 0.18);
+
+      /* Radios */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      /* Transiciones */
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --dur-fast: 150ms;
+      --dur-med: 250ms;
+      --dur-slow: 400ms;
+
+      /* Acentos por categoría */
+      --cat-analisis: #0099CC;
+      --cat-analisis-bg: #e0f4fc;
+      --cat-estrategia: #2033e093;
+      --cat-estrategia-bg: #ede9fe;
+    }
+
+    /* Dark mode */
+    html[data-theme="dark"] {
+      --bg-body: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #273449;
+      --bg-subtle: #1a2537;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+      --shadow-xl: 0 20px 44px rgba(0, 0, 0, 0.6);
+      --cat-analisis-bg: #0c3a4d;
+      --cat-estrategia-bg: #3b2a6b;
+    }
+
+    /* ============================================================
+       RESET Y BASE
+       ============================================================ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--dur-med) var(--ease),
+                  color var(--dur-med) var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { text-decoration: none; color: inherit; }
+
+    *:focus-visible {
+      outline: 2px solid var(--bc-accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    /* ============================================================
+       TOP BAR
+       ============================================================ */
+    .top-bar {
+      background: linear-gradient(135deg, var(--bc-primary) 0%, var(--bc-primary-dark) 100%);
+      color: var(--text-inverse);
+      padding: 18px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .top-bar__brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .top-bar__logo {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .top-bar__title-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-bar__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar__subtitle {
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 2px;
+    }
+
+    .top-bar__right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-inverse);
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    .chip i { font-size: 0.9rem; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      color: var(--text-inverse);
+      cursor: pointer;
+      transition: all var(--dur-fast) var(--ease);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    /* ============================================================
+       HERO / INTRO
+       ============================================================ */
+    .hero {
+      padding: 44px 24px 20px;
+      text-align: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .hero__title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero__subtitle {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+    }
+
+    /* ============================================================
+       SECCIONES Y GRID
+       ============================================================ */
+    .modules-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 24px 48px;
+      width: 100%;
+      flex: 1;
+    }
+
+    .category {
+      margin-bottom: 40px;
+    }
+
+    .category:last-child { margin-bottom: 0; }
+
+    .category__header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .category__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .category__dot--analisis { background: var(--cat-analisis); }
+    .category__dot--estrategia { background: var(--cat-estrategia); }
+
+    .category__title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0;
+    }
+
+    .category__count {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 3px 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    /* ============================================================
+       CARD DE MÓDULO
+       ============================================================ */
+    .module-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 22px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-main);
+      transition: all var(--dur-med) var(--ease);
+      overflow: hidden;
+      min-height: 200px;
+      animation: cardEnter var(--dur-slow) var(--ease) both;
+    }
+
+    .module-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--bc-accent);
+      transform: scaleY(0);
+      transform-origin: top;
+      transition: transform var(--dur-med) var(--ease);
+    }
+
+    .module-card[data-category="estrategia"]::before {
+      background: var(--cat-estrategia);
+    }
+
+    .module-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-strong);
+    }
+
+    .module-card:hover::before {
+      transform: scaleY(1);
+    }
+
+    .module-card:nth-child(1) { animation-delay: 40ms; }
+    .module-card:nth-child(2) { animation-delay: 80ms; }
+    .module-card:nth-child(3) { animation-delay: 120ms; }
+    .module-card:nth-child(4) { animation-delay: 160ms; }
+    .module-card:nth-child(5) { animation-delay: 200ms; }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .module-card__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .module-card__icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--cat-analisis-bg);
+      color: var(--cat-analisis);
+      font-size: 1.5rem;
+      transition: all var(--dur-med) var(--ease);
+      flex-shrink: 0;
+    }
+
+    .module-card[data-category="estrategia"] .module-card__icon {
+      background: var(--cat-estrategia-bg);
+      color: var(--cat-estrategia);
+    }
+
+    .module-card:hover .module-card__icon {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    .module-card__badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .module-card__title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .module-card__desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      flex: 1;
+      margin-bottom: 16px;
+    }
+
+    .module-card__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--bc-accent);
+    }
+
+    .module-card[data-category="estrategia"] .module-card__footer {
+      color: var(--cat-estrategia);
+    }
+
+    .module-card__footer i {
+      transition: transform var(--dur-med) var(--ease);
+    }
+
+    .module-card:hover .module-card__footer i {
+      transform: translateX(4px);
+    }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+    .portal-footer {
+      text-align: center;
+      padding: 18px 24px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .portal-footer strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .portal-footer__sep {
+      margin: 0 8px;
+      opacity: 0.5;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 768px) {
+      .top-bar {
+        padding: 14px 18px;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .top-bar__title { font-size: 1rem; }
+      .top-bar__subtitle { display: none; }
+      .top-bar__logo { height: 36px; }
+
+      .chip--fecha { display: none; }
+
+      .hero { padding: 28px 18px 12px; }
+      .hero__title { font-size: 1.4rem; }
+      .hero__subtitle { font-size: 0.88rem; }
+
+      .modules-container { padding: 8px 18px 32px; }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .module-card { min-height: auto; padding: 20px 18px; }
+      .module-card__icon { width: 44px; height: 44px; font-size: 1.3rem; }
+      .module-card__title { font-size: 1rem; }
+    }
+
+    @media (max-width: 480px) {
+      .top-bar__brand { gap: 10px; }
+      .top-bar__title { font-size: 0.92rem; }
+      .icon-btn { width: 34px; height: 34px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       TOP BAR
+       ============================================================ -->
+  <header class="top-bar">
+    <div class="top-bar__brand">
+      <img src="Bancaribe 3.png" alt="Bancaribe" class="top-bar__logo"
+           onerror="this.style.display='none'">
+      <div class="top-bar__title-group">
+        <h1 class="top-bar__title">Sistema de Gestión de Riesgo Operacional</h1>
+        <div class="top-bar__subtitle">Panel de Control</div>
+      </div>
+    </div>
+
+    <div class="top-bar__right">
+      <span class="chip chip--fecha" id="chipFecha" aria-label="Fecha actual">
+        <i class="bi bi-calendar3"></i>
+        <span id="fechaTexto">—</span>
+      </span>
+      <button class="icon-btn" id="btnTema" title="Cambiar tema (claro/oscuro)"
+              aria-label="Cambiar tema de visualización">
+        <i class="bi bi-moon-stars" id="iconoTema"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       HERO
+       ============================================================ -->
+  <section class="hero">
+    <h2 class="hero__title">Panel de Control</h2>
+    <p class="hero__subtitle">Seleccione el módulo que desea gestionar</p>
+  </section>
+
+  <!-- ============================================================
+       MÓDULOS
+       ============================================================ -->
+  <main class="modules-container">
+
+    <!-- Categoría 1: Análisis de Riesgo -->
+    <section class="category">
+      <div class="category__header">
+        <span class="category__dot category__dot--analisis"></span>
+        <h3 class="category__title">Análisis de Riesgo</h3>
+        <span class="category__count">2 módulos</span>
+      </div>
+
+      <div class="cards-grid">
+        <a href="matriz.html" class="module-card" data-category="analisis">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-grid-3x3-gap-fill"></i>
+            </div>
+            <span class="module-card__badge">Módulo 01</span>
+          </div>
+          <h4 class="module-card__title">Matriz de Riesgo</h4>
+          <p class="module-card__desc">
+            Identificación, evaluación inherente/residual, mapa de calor e informe ejecutivo.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+
+        <a href="eventos.html" class="module-card" data-category="analisis">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-exclamation-diamond-fill"></i>
+            </div>
+            <span class="module-card__badge">Módulo 02</span>
+          </div>
+          <h4 class="module-card__title">Reporte de Eventos</h4>
+          <p class="module-card__desc">
+            Registro de incidentes, clasificación Basilea, cuentas contables y pérdidas.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Categoría 2: Gestión Estratégica -->
+    <section class="category">
+      <div class="category__header">
+        <span class="category__dot category__dot--estrategia"></span>
+        <h3 class="category__title">Gestión Estratégica</h3>
+        <span class="category__count">4 módulos</span>
+      </div>
+
+      <div class="cards-grid">
+        <a href="requerimiento_capital.html" class="module-card" data-category="estrategia">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-cash-coin"></i>
+            </div>
+            <span class="module-card__badge">Módulo 03</span>
+          </div>
+          <h4 class="module-card__title">Requerimiento de Capital</h4>
+          <p class="module-card__desc">
+            Estimaciones y cálculos para el requerimiento de capital regulatorio.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+
+        <a href="evaluacion_productos.html" class="module-card" data-category="estrategia">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-box-seam"></i>
+            </div>
+            <span class="module-card__badge">Módulo 04</span>
+          </div>
+          <h4 class="module-card__title">Evaluación de Productos</h4>
+          <p class="module-card__desc">
+            Análisis y evaluación de impacto en productos financieros.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+
+        <a href="evaluacion_terceros.html" class="module-card" data-category="estrategia">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-people-fill"></i>
+            </div>
+            <span class="module-card__badge">Módulo 05</span>
+          </div>
+          <h4 class="module-card__title">Evaluación de Terceros</h4>
+          <p class="module-card__desc">
+            Análisis y evaluación de gestión de proveedores y terceros críticos.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+        <a href="seguimiento_proyectos.html" class="module-card" data-category="estrategia">
+          <div class="module-card__top">
+            <div class="module-card__icon">
+              <i class="bi bi-kanban"></i>
+            </div>
+            <span class="module-card__badge">Módulo 06</span>
+          </div>
+          <h4 class="module-card__title">Seguimiento de Proyectos</h4>
+          <p class="module-card__desc">
+            Monitoreo y evaluación del avance de proyectos estratégicos.
+          </p>
+          <div class="module-card__footer">
+            <span>Acceder</span>
+            <i class="bi bi-arrow-right"></i>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer class="portal-footer">    
+    <span class="portal-footer__sep">·</span>
+    Bancaribe C.A. · RIF J-00002949-0
+    <span class="portal-footer__sep">·</span>
+    © <span id="anioActual"></span> Todos los derechos reservados
+  </footer>
+
+  <script>
+    // ============================================================
+    // FECHA ACTUAL EN EL HEADER
+    // ============================================================
+    (function setFecha() {
+      const el = document.getElementById('fechaTexto');
+      const hoy = new Date();
+      const opciones = { day: '2-digit', month: 'short', year: 'numeric' };
+      el.textContent = hoy.toLocaleDateString('es-VE', opciones);
+    })();
+
+    // Año en el footer
+    document.getElementById('anioActual').textContent = new Date().getFullYear();
+
+    // ============================================================
+    // TOGGLE TEMA CLARO / OSCURO (con persistencia)
+    // ============================================================
+    const btnTema = document.getElementById('btnTema');
+    const iconoTema = document.getElementById('iconoTema');
+    const THEME_KEY = 'bc_tema_preferido';
+
+    function aplicarTema(tema) {
+      document.documentElement.setAttribute('data-theme', tema);
+      iconoTema.className = tema === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+      localStorage.setItem(THEME_KEY, tema);
+    }
+
+    (function initTema() {
+      const guardado = localStorage.getItem(THEME_KEY);
+      if (guardado) {
+        aplicarTema(guardado);
+      } else {
+        const prefiereDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        aplicarTema(prefiereDark ? 'dark' : 'light');
+      }
+    })();
+
+    btnTema.addEventListener('click', () => {
+      const actual = document.documentElement.getAttribute('data-theme');
+      aplicarTema(actual === 'dark' ? 'light' : 'dark');
+    });
+  </script>
+</body>
+</html>

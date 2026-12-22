@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluación de Riesgos de Nuevos Productos y Servicios</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Iconos Bootstrap -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <!-- Librerías para exportar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2e5077;
+      --bg-body: #f4f6f9;
+      --border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --white: #ffffff;
+      --green: #2f855a;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); margin: 0; }
+
+    /* Listón superior */
+    .top-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white; padding: 14px 28px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      position: sticky; top: 0; z-index: 1040;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.16);
+    }
+    .top-header .brand { display: flex; align-items: center; gap: 12px; }
+    .top-header .brand-icon { font-size: 1.5rem; color: #93c5fd; }
+    .top-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+    .top-header .sub { font-size: 0.82rem; color: rgba(255,255,255,0.8); }
+    .top-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.1); color: white;
+      font-size: 0.84rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+    }
+    .top-back:hover { background: rgba(255,255,255,0.22); color: white; }
+
+    /* Pestañas */
+    .main-tabs {
+      display: flex; gap: 4px; background: white; padding: 0 24px;
+      border-bottom: 1px solid var(--border); justify-content: center;
+      overflow-x: auto;
+    }
+    .main-tab {
+      background: none; border: none; padding: 14px 18px;
+      font-size: 0.9rem; font-weight: 600; color: var(--text-muted);
+      border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+    }
+    .main-tab:hover { color: var(--primary); background: #f8fafc; }
+    .main-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .container-main { max-width: 1480px; margin: 22px auto; padding: 0 20px 90px; }
+    .tab-content { display: none; animation: fade 0.2s; }
+    .tab-content.active { display: block; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Tarjetas */
+    .card-section {
+      background: white; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      padding: 22px 26px; margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 1.05rem; font-weight: 700; color: var(--primary);
+      margin-bottom: 14px; border-left: 4px solid var(--primary); padding-left: 10px;
+    }
+    .field-block { margin-bottom: 14px; }
+    .field-block label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .req { color: #dc2626; }
+    .ev-input {
+      width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.9rem; outline: none; background: white;
+    }
+    .ev-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,95,0.1); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+    /* Cuestionario */
+    .factor-block { margin-bottom: 24px; }
+    .factor-header {
+      background: #f1f5f9; padding: 10px 14px; border-left: 4px solid var(--primary);
+      font-weight: 700; color: var(--primary); font-size: 0.95rem; border-radius: 4px;
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; user-select: none;
+    }
+    .factor-header .avg {
+      font-size: 0.82rem; background: var(--primary); color: white;
+      padding: 3px 10px; border-radius: 12px; font-weight: 700;
+    }
+    .factor-header .toggle-icon { font-size: 1.05rem; color: var(--primary); }
+    .factor-body.collapsed { display: none; }
+
+    .question-row {
+      display: grid; grid-template-columns: 1fr 190px; gap: 12px;
+      padding: 9px 12px; border-bottom: 1px solid var(--border); align-items: center;
+    }
+    .question-row:last-child { border-bottom: none; }
+    .question-row .q-text { font-size: 0.86rem; color: #334155; }
+    .question-row .q-text .q-code { font-weight: 700; color: var(--primary); margin-right: 6px; }
+    .subquestion { padding-left: 26px; background: #fafbfc; border-left: 2px solid #e2e8f0; }
+    .subquestion .q-text { font-size: 0.82rem; color: #475569; }
+
+    /* Selector pill */
+    .pill-select-wrap { position: relative; }
+    .pill-select-btn {
+      width: 100%; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 20px;
+      background: white; color: #334155; font-size: 0.82rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; outline: none; transition: all 0.15s;
+    }
+    .pill-select-btn:hover { border-color: var(--primary); background: #f8fafc; }
+    .pill-select-btn .value-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill-select-btn .arrow { font-size: 0.7rem; color: #64748b; transition: transform 0.15s; }
+    .pill-select-wrap.open .pill-select-btn { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(30,58,95,0.12); }
+    .pill-select-wrap.open .pill-select-btn .arrow { transform: rotate(180deg); }
+    .pill-select-btn.val-optimo { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .pill-select-btn.val-medio { background: #fef3c7; border-color: #fde68a; color: #92400e; }
+    .pill-select-btn.val-bajo { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .pill-select-btn.val-na { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
+
+    .pill-select-menu {
+      display: none; position: absolute; top: calc(100% + 4px); right: 0; left: 0;
+      background: white; border: 1px solid #cbd5e1; border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12); z-index: 40; padding: 6px 0;
+      max-height: 280px; overflow-y: auto;
+    }
+    .pill-select-wrap.open .pill-select-menu { display: block; }
+    .pill-option {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; font-size: 0.82rem; color: #334155; cursor: pointer;
+    }
+    .pill-option:hover { background: #f1f5f9; }
+    .pill-option.selected { background: #e0f2fe; color: #075985; font-weight: 700; }
+    .pill-option .score { background: #f1f5f9; border-radius: 10px; padding: 1px 8px; font-size: 0.72rem; font-weight: 700; color: var(--primary); }
+    .pill-option.selected .score { background: #075985; color: white; }
+    .pill-option.optima .score { background: #16a34a; color: white; }
+    .pill-option.media .score { background: #f59e0b; color: white; }
+    .pill-option.baja .score { background: #dc2626; color: white; }
+    .pill-option.na .score { background: #64748b; color: white; }
+
+    /* Riesgos */
+    .risks-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 1500px; }
+    .risks-table th { background: var(--primary); color: white; padding: 8px 6px; text-align: left; font-weight: 600; font-size: 0.72rem; border: 1px solid #163a4a; white-space: nowrap; }
+    .risks-table td { padding: 4px 5px; border: 1px solid #d1d5db; vertical-align: middle; }
+    .risks-table input, .risks-table select { width: 100%; padding: 4px 6px; border: 1px solid transparent; background: transparent; font-size: 0.76rem; border-radius: 3px; outline: none; }
+    .risks-table input:focus, .risks-table select:focus { border-color: var(--primary); background: #eef4fb; }
+    .semaforo { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; font-size: 0.8rem; color: white; }
+    .sem-1, .sem-2, .sem-3 { background: #dc2626; }
+    .sem-4, .sem-5, .sem-6 { background: #f59e0b; }
+    .sem-7, .sem-8, .sem-9 { background: #16a34a; }
+
+    /* Resultados */
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .result-card { background: white; border-radius: 12px; padding: 18px 20px; border: 1px solid var(--border); border-left: 4px solid var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .result-card .lbl { font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .result-card .val { font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-top: 3px; }
+    .result-card .sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+    .clasif-banner { background: linear-gradient(135deg, #0b2545, #1e3a5f); color: white; border-radius: 12px; padding: 24px; text-align: center; margin-top: 20px; }
+    .clasif-banner .label { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.8; }
+    .clasif-banner .clasif { font-size: 2rem; font-weight: 800; margin: 8px 0; }
+    .clasif-banner .madurez { font-size: 1rem; opacity: 0.9; }
+
+    /* Mapa */
+    .mapa-wrapper { background: white; padding: 32px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,0.04); display: flex; flex-direction: column; align-items: center; }
+    .mapa-grid { display: grid; grid-template-columns: 130px repeat(3, 160px); gap: 8px; margin-top: 10px; }
+    .mapa-header { font-size: 0.78rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: center; text-align: center; }
+    .mapa-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; height: 110px; color: white; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+    .mapa-cell .count { font-size: 2rem; font-weight: 800; margin-top: 0; background: rgba(255,255,255,0.95); color: #0b2545; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    .mapa-eje { font-size: 0.85rem; font-weight: 700; color: var(--primary); text-align: center; margin-top: 12px; }
+
+    /* Compromisos */
+    .compromisos-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    /* Historial */
+    .historial-card {
+      background: white; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 22px 26px;
+    }
+    .historial-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .historial-table th { background: #f8fafc; padding: 10px; text-align: left; color: var(--primary); border-bottom: 2px solid var(--border); font-weight: 700; white-space: nowrap; }
+    .historial-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .historial-table tr:hover { background: #f8fafc; }
+    .badge-hist { padding: 3px 9px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+
+    /* Barra fija inferior */
+    .bottom-actions {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+      padding: 12px 28px; display: flex; justify-content: flex-end; gap: 10px;
+      z-index: 1030; flex-wrap: wrap;
+    }
+    .btn-export-excel { background: #217346; color: white; border: none; border-radius: 8px; padding: 9px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-export-excel:hover { background: #195c39; }
+    .btn-export-pdf { background: #b42332; color: white; border: none; border-radius: 8px; padding: 9px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-export-pdf:hover { background: #921c29; }
+    .btn-save { background: var(--green); color: white; border: none; border-radius: 8px; padding: 9px 18px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-save:hover { background: #226644; }
+    .btn-reset { background: #fee2e2; color: #991b1b; border: none; border-radius: 8px; padding: 9px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-reset:hover { background: #fecaca; }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .compromisos-list { grid-template-columns: 1fr; }
+      .mapa-grid { grid-template-columns: 100px repeat(3, 110px); }
+      .mapa-cell { height: 90px; }
+      .bottom-actions { padding: 10px 16px; justify-content: center; }
+      .question-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="brand">
+      <i class="bi bi-file-earmark-bar-graph brand-icon"></i>
+      <div>
+        <h1>Evaluación de Riesgos de Nuevos Productos y Servicios</h1>
+        <div class="sub">Instrumento ERO-NPS · Basilea II/III · Gobierno de Producto</div>
+      </div>
+    </div>
+    <a class="top-back" href="index.html">
+      <i class="bi bi-arrow-left"></i> Volver al Panel
+    </a>
+  </header>
+
+  <nav class="main-tabs">
+    <button class="main-tab active" data-tab="datos">📋 Datos Básicos</button>
+    <button class="main-tab" data-tab="evaluacion">📝 Evaluación</button>
+    <button class="main-tab" data-tab="riesgos">⚠️ Riesgos</button>
+    <button class="main-tab" data-tab="resultados">📊 Resultados</button>
+    <button class="main-tab" data-tab="mapa">🗺️ Mapa</button>
+    <button class="main-tab" data-tab="info">ℹ️ Información</button>
+    <button class="main-tab" data-tab="historial">📚 Historial</button>
+  </nav>
+
+  <main class="container-main">
+
+    <!-- TAB 1: DATOS BÁSICOS -->
+    <section id="tab-datos" class="tab-content active">
+      <div class="card-section">
+        <div class="section-title">Información del Producto o Servicio</div>
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Nombre del Producto & Servicio <span class="req">*</span></label>
+            <input type="text" id="npsNombre" class="ev-input" placeholder="Ej. Cuenta Multimoneda Digital">
+          </div>
+          <div class="field-block">
+            <label>¿El Producto & Servicio está en el Plan Estratégico?</label>
+            <select id="npsPlanEstrategico" class="ev-input">
+              <option value="false">NO - Producto no alineado</option>
+              <option value="true">SÍ - Producto alineado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Tipo de Producto</label>
+            <input type="text" id="npsTipoProducto" class="ev-input" placeholder="Ej. Producto de captación, crédito, inversión...">
+          </div>
+          <div class="field-block">
+            <label>Fase en que se encuentra</label>
+            <select id="npsFase" class="ev-input">
+              <option value="Idea">Idea / Conceptualización</option>
+              <option value="Diseño">Diseño / Modelación</option>
+              <option value="Desarrollo">Desarrollo</option>
+              <option value="Piloto">Piloto / Pruebas</option>
+              <option value="Lanzamiento">Lanzamiento / Implementación</option>
+              <option value="Operación">Operación / En producción</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>Descripción del Producto & Servicio</label>
+          <textarea id="npsDescripcion" class="ev-input" rows="2"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Vicepresidencia Promotora</label>
+            <input type="text" id="npsVpPromotora" class="ev-input">
+          </div>
+          <div class="field-block">
+            <label>Dueño del Producto</label>
+            <input type="text" id="npsDuenoProducto" class="ev-input">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Responsable del Producto</label>
+            <input type="text" id="npsResponsableProducto" class="ev-input">
+          </div>
+          <div class="field-block">
+            <label>Participantes</label>
+            <input type="text" id="npsParticipantes" class="ev-input" placeholder="Separados por coma">
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-block">
+            <label>Fecha de realización</label>
+            <input type="date" id="npsFechaRealizacion" class="ev-input">
+          </div>
+          <div class="field-block">
+            <label>Revisado por</label>
+            <input type="text" id="npsRevisadoPor" class="ev-input">
+          </div>
+          <div class="field-block">
+            <label>Próxima evaluación</label>
+            <input type="date" id="npsProximaEvaluacion" class="ev-input">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>Calificación obtenida</label>
+            <input type="text" id="npsCalificacionObtenida" class="ev-input" readonly style="background:#f1f5f9; font-weight:700;">
+          </div>
+          <div class="field-block">
+            <label>Clasificación del riesgo</label>
+            <input type="text" id="npsClasificacion" class="ev-input" readonly style="background:#f1f5f9; font-weight:700;">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVALUACIÓN -->
+    <section id="tab-evaluacion" class="tab-content">
+      <div class="card-section">
+        <div class="section-title">Cuestionario de Evaluación ERO-NPS</div>
+        <p class="small text-muted mb-3">
+          Califique cada pregunta con su impacto (0 a 5) o marque <strong>NO APLICA</strong>. Los niveles se calculan automáticamente.
+        </p>
+        <div id="cuestionarioContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RIESGOS -->
+    <section id="tab-riesgos" class="tab-content">
+      <div class="card-section">
+        <div class="section-title">Riesgos Identificados en la Evaluación</div>
+        <div style="overflow-x:auto;">
+          <table class="risks-table">
+            <thead>
+              <tr>
+                <th style="width:36px;">N°</th>
+                <th style="min-width:220px;">Descripción del Riesgo</th>
+                <th style="width:160px;">Categoría BIS</th>
+                <th style="width:80px;">Atendido</th>
+                <th style="min-width:140px;">Causas</th>
+                <th style="min-width:140px;">Consecuencias</th>
+                <th style="width:120px;">Área Impacto</th>
+                <th style="width:120px;">Responsable</th>
+                <th style="width:120px;">Probabilidad</th>
+                <th style="width:120px;">Impacto</th>
+                <th style="width:50px;">Sem.</th>
+                <th style="width:130px;">Estado Mitigación</th>
+                <th style="width:36px;"></th>
+              </tr>
+            </thead>
+            <tbody id="riesgosTbody"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm mt-3" onclick="agregarRiesgo()">
+          <i class="bi bi-plus-circle"></i> Agregar riesgo
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: RESULTADOS -->
+    <section id="tab-resultados" class="tab-content">
+      <div class="card-section">
+        <div class="section-title">Resultados por Factor</div>
+        <div class="result-grid" id="resultadosFactores"></div>
+
+        <div class="clasif-banner" id="clasifBanner">
+          <div class="label">Calificación del Riesgo</div>
+          <div class="clasif" id="clasifRiesgo">—</div>
+          <div class="madurez" id="clasifMadurez">Nivel de Madurez CMMI: —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MAPA -->
+    <section id="tab-mapa" class="tab-content">
+      <div class="mapa-wrapper">
+        <h5 class="fw-bold" style="color:var(--primary);">Mapa de Riesgos · Probabilidad vs. Impacto</h5>
+        <div class="mapa-grid" id="mapaGrid"></div>
+        <div class="mapa-eje">Impacto (Severidad) →</div>
+      </div>
+    </section>
+
+    <!-- TAB 6: INFORMACIÓN -->
+    <section id="tab-info" class="tab-content">
+      <div class="card-section">
+        <div class="section-title">Información Adicional del Producto & Servicio</div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>6.1 ¿Este nuevo producto/servicio ya existe en el mercado?</label>
+            <select id="infoExisteMercado" class="ev-input">
+              <option value="false">No</option>
+              <option value="true">Sí</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label>6.2 ¿Existen antecedentes del nuevo producto/servicio en el negocio o segmento?</label>
+            <select id="infoAntecedentes" class="ev-input">
+              <option value="false">No</option>
+              <option value="true">Sí</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>6.3 ¿Cuál es el objetivo que se persigue con este nuevo producto/servicio?</label>
+          <input type="text" id="infoObjetivo" class="ev-input">
+        </div>
+
+        <div class="field-block">
+          <label>6.4 ¿Qué sabemos acerca de la competencia y productos similares?</label>
+          <textarea id="infoCompetencia" class="ev-input" rows="2"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label>6.5 Monto transaccional promedio mensual esperado</label>
+            <input type="text" id="infoMontoMensual" class="ev-input">
+          </div>
+          <div class="field-block">
+            <label>6.6 Volumen transaccional promedio mensual esperado</label>
+            <input type="text" id="infoVolumenMensual" class="ev-input">
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">Compromisos (Plan de Mitigación)</div>
+        <div class="compromisos-list" id="compromisosContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: HISTORIAL -->
+    <section id="tab-historial" class="tab-content">
+      <div class="historial-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="section-title m-0">Historial de Evaluaciones</div>
+          <button class="btn btn-sm btn-danger" onclick="limpiarHistorial()">Vaciar historial</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="historial-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto / Servicio</th>
+                <th>Tipo</th>
+                <th>Fase</th>
+                <th>Calificación</th>
+                <th>Clasificación</th>
+                <th>Madurez</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historialTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA FIJA INFERIOR -->
+  <div class="bottom-actions">
+    <button class="btn-reset" onclick="limpiarFormulario()">
+      <i class="bi bi-arrow-counterclockwise"></i> Limpiar formulario
+    </button>
+    <button class="btn-save" onclick="guardarEvaluacion()">
+      <i class="bi bi-save"></i> Guardar / Ejecutar evaluación
+    </button>
+    <button class="btn-export-excel" onclick="exportarExcel()">
+      <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+    </button>
+    <button class="btn-export-pdf" onclick="exportarPDF()">
+      <i class="bi bi-filetype-pdf"></i> Exportar PDF
+    </button>
+  </div>
+
+  <!-- MODAL INFORME HISTORIAL -->
+  <div class="modal fade" id="modalInforme" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header" style="background: var(--primary); color: white;">
+          <h5 class="modal-title" id="modalInformeTitulo">Informe Ejecutivo de Evaluación</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body" id="modalInformeBody"></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-danger" onclick="exportarHistorialPDF()">
+            <i class="bi bi-filetype-pdf"></i> Exportar PDF
+          </button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "evaluaciones_nps_v1";
+    const HISTORIAL_KEY = "historial_evaluaciones_nps_v1";
+
+    const CATEGORIAS_BIS = ["PROCESOS","PERSONAS","FRAUDE INTERNO","FRAUDE EXTERNO","TECNOLOGIA","DAÑOS ACTIVOS","PRACTICAS COMERCIALES"];
+
+    const OPCIONES = [
+      { value: "", label: "Seleccione...", cls: "" },
+      { value: "0", label: "0 · Inexistente", cls: "baja", pill: "val-bajo" },
+      { value: "1", label: "1 · Muy bajo", cls: "baja", pill: "val-bajo" },
+      { value: "2", label: "2 · Bajo", cls: "media", pill: "val-medio" },
+      { value: "3", label: "3 · Medio", cls: "media", pill: "val-medio" },
+      { value: "4", label: "4 · Alto", cls: "optima", pill: "val-optimo" },
+      { value: "5", label: "5 · Muy alto / Óptimo", cls: "optima", pill: "val-optimo" },
+      { value: "NO APLICA", label: "NO APLICA", cls: "na", pill: "val-na" }
+    ];
+
+    const CUESTIONARIO = [
+      {
+        id: "regulatorio", label: "1. Revisión Marco Regulatorio y Normativo",
+        preguntas: [
+          { code: "1.1", text: "¿Se tienen identificadas todas las leyes, decretos y/o regulaciones que aplican al Producto & Servicio?" },
+          { code: "1.2", text: "¿Cuál es el nivel de adecuación del nuevo Producto & Servicio a todas las leyes, decretos y regulaciones aplicables?" },
+          { code: "1.4", text: "¿El nuevo Producto/Servicio podría ser utilizado para Legitimar Capital y/o Financiar Terrorismo?" },
+          { code: "1.4.1", text: "¿El nuevo producto/servicio cumple con la Resolución de Prevención y Control Legitimación de Capitales y FT?", sub: true },
+          { code: "1.5", text: "¿Este nuevo Producto/Servicio fue revisado por la unidad de Prevención contra la Legitimación de Capitales / F. T.?" },
+          { code: "1.6.1", text: "Políticas de Riesgo Operacional", sub: true },
+          { code: "1.6.2", text: "Políticas de Seguridad de la Información", sub: true },
+          { code: "1.6.3", text: "Políticas Contables", sub: true },
+          { code: "1.6.4", text: "Políticas Fiscales", sub: true },
+          { code: "1.6.5", text: "Políticas y Normativas de las Franquicias", sub: true },
+          { code: "1.6.6", text: "Política de Aprobación Nuevos Productos y Servicios", sub: true },
+          { code: "1.7", text: "¿Se tienen identificados todos los reportes mandatorios que son necesarios enviar a entes reguladores?" },
+          { code: "1.8", text: "¿Se han identificado los responsables de generar la información y enviar estos reportes?" },
+          { code: "1.9", text: "¿El nuevo Producto/Servicio fue revisado por la VP de Consultoría Jurídica o Asesores Legales?" },
+          { code: "1.10", text: "¿Este nuevo Producto & Servicio fue revisado por la Vicepresidencia de Auditoría?" },
+          { code: "1.11", text: "¿Este nuevo Producto & Servicio fue revisado por la Gerencia General de Administración Integral de Riesgos?" }
+        ]
+      },
+      {
+        id: "factibilidad", label: "2. Factibilidad del Nuevo Producto & Servicio",
+        preguntas: [
+          { code: "2.0", text: "¿Se definió el costo del Nuevo Producto y/o Servicio y la ganancia asociada?" },
+          { code: "2.1", text: "¿Se ha realizado un análisis costo-beneficio del nuevo producto/servicio?" },
+          { code: "2.2", text: "¿Se tiene un estudio de mercado que respalde la aprobación del nuevo producto/servicio?" },
+          { code: "2.3", text: "¿Se cuenta con capacidad Humana/Técnica/Tecnológica adecuada para la generación y soporte al nuevo P&S?" },
+          { code: "2.4", text: "¿El nuevo producto/servicio estará soportado sobre procesos manuales o automáticos?" },
+          { code: "2.5", text: "¿Se ha verificado la disponibilidad de los canales de venta y distribución para el nuevo producto/servicio?" },
+          { code: "2.6", text: "¿Se tiene claro conocimiento de la cadena de valor del nuevo producto/servicio?" },
+          { code: "2.7", text: "¿Los recursos económicos y humanos necesarios para el manejo y soporte son suficientes y adecuados?" },
+          { code: "2.8", text: "¿Están definidas responsabilidades y funciones del personal a lo largo de la cadena de valor?" },
+          { code: "2.9", text: "¿Se considera que el personal tiene los conocimientos, destrezas y experiencias necesarias?" }
+        ]
+      },
+      {
+        id: "caracteristicas", label: "3. Características del Nuevo Producto & Servicio",
+        preguntas: [
+          { code: "3.0", text: "¿Se ha determinado el impacto reputacional en la imagen de la empresa por fallas o retrasos?" },
+          { code: "3.1", text: "¿Se tienen definidas todas las condiciones operativas del nuevo producto/servicio?" },
+          { code: "3.2", text: "¿Se tienen definidas las condiciones comerciales (comisiones, intereses, primas, etc.)?" },
+          { code: "3.3", text: "¿El nuevo producto/servicio requiere la participación de terceros?" },
+          { code: "3.4", text: "¿Se tienen definidos los acuerdos de servicio (ANS) con los clientes?" },
+          { code: "3.5", text: "¿Se tienen definidos el nombre y la identidad geográfica del producto & servicio?" },
+          { code: "3.6", text: "¿Se analizó la necesidad de existencia previa de una relación entre el Cliente y BBDP para adquirir este P & S?" }
+        ]
+      },
+      {
+        id: "pruebas", label: "4. Pruebas · Factor Pruebas / Pilotos",
+        preguntas: [
+          { code: "4.1", text: "¿Se realizaron emisiones tipo 'Piloto' del Producto & Servicio?" },
+          { code: "4.2", text: "¿Fueron exitosas las pruebas realizadas previa a la salida del producto?" },
+          { code: "4.3", text: "¿Se documentaron las pruebas y sus resultados en el Manual/Documentación del Producto & Servicio?" }
+        ]
+      }
+    ];
+
+    let evaluacion = null;
+    let historial = [];
+    let historialSeleccionadoIdx = -1;
+
+    function construirEvaluacionInicial() {
+      const respuestas = {};
+      CUESTIONARIO.forEach(f => f.preguntas.forEach(p => respuestas[p.code] = { impacto: "" }));
+      return {
+        datos: { nombre: "", planEstrategico: "false", tipoProducto: "", fase: "Idea", descripcion: "",
+                 vpPromotora: "", duenoProducto: "", responsableProducto: "", participantes: "",
+                 fechaRealizacion: "", revisadoPor: "", proximaEvaluacion: "" },
+        respuestas,
+        riesgos: [],
+        info: { existeMercado: "false", antecedentes: "false", objetivo: "", competencia: "", montoMensual: "", volumenMensual: "" },
+        compromisos: Array(10).fill("")
+      };
+    }
+
+    function cargarDatos() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        evaluacion = data ? JSON.parse(data) : construirEvaluacionInicial();
+      } catch (e) { evaluacion = construirEvaluacionInicial(); }
+
+      try {
+        const h = localStorage.getItem(HISTORIAL_KEY);
+        historial = h ? JSON.parse(h) : [];
+      } catch (e) { historial = []; }
+    }
+
+    function calcularFactor(factor) {
+      const valores = factor.preguntas
+        .map(p => evaluacion.respuestas[p.code]?.impacto)
+        .filter(v => v !== "" && v !== "NO APLICA" && v !== undefined)
+        .map(v => parseFloat(v));
+      if (valores.length === 0) return null;
+      return valores.reduce((s,v)=>s+v,0) / valores.length;
+    }
+
+    function clasificarRiesgo(score) {
+      if (score === null || isNaN(score)) return { texto: "PENDIENTE POR DEFINIR", madurez: "N/A", color: "#64748b" };
+      if (score <= 0.99) return { texto: "RIESGO MUY ALTO", madurez: "INEXISTENTE", color: "#7f1d1d" };
+      if (score <= 1.99) return { texto: "RIESGO ALTO", madurez: "INICIAL", color: "#dc2626" };
+      if (score <= 2.99) return { texto: "RIESGO MEDIO", madurez: "GESTIONADO", color: "#f59e0b" };
+      if (score <= 3.99) return { texto: "RIESGO MEDIO BAJO", madurez: "DEFINIDO", color: "#84cc16" };
+      if (score <= 4.99) return { texto: "RIESGO BAJO", madurez: "MEDIBLE", color: "#16a34a" };
+      return { texto: "RIESGO MUY BAJO", madurez: "OPTIMIZADO", color: "#065f46" };
+    }
+
+    // =========================================
+    // CUESTIONARIO
+    // =========================================
+    function renderCuestionario() {
+      const cont = document.getElementById("cuestionarioContainer");
+      cont.innerHTML = CUESTIONARIO.map(factor => `
+        <div class="factor-block" data-factor="${factor.id}">
+          <div class="factor-header" onclick="toggleFactor('${factor.id}')">
+            <div><span>${factor.label}</span></div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="avg" id="avg-${factor.id}">—</span>
+              <span class="toggle-icon" id="icon-${factor.id}">−</span>
+            </div>
+          </div>
+          <div class="factor-body" id="body-${factor.id}">
+            ${factor.preguntas.map(p => {
+              const key = p.code.replace(/\./g, "-");
+              return `
+                <div class="question-row ${p.sub ? "subquestion" : ""}">
+                  <div class="q-text"><span class="q-code">${p.code}</span>${p.text}</div>
+                  <div class="pill-select-wrap" id="wrap-${factor.id}-${key}">
+                    <button type="button" class="pill-select-btn" id="btn-${factor.id}-${key}"
+                      onclick="togglePill('${factor.id}','${key}', event)">
+                      <span class="value-txt">Seleccione...</span>
+                      <span class="arrow">▾</span>
+                    </button>
+                    <div class="pill-select-menu" id="menu-${factor.id}-${key}">
+                      ${OPCIONES.map(o => `
+                        <div class="pill-option ${o.cls}" data-value="${o.value}"
+                          onclick="seleccionarOpcion('${factor.id}','${key}','${o.value}', event)">
+                          <span>${o.label}</span>
+                          <span class="score">${o.value === "" ? "—" : (o.value === "NO APLICA" ? "N/A" : o.value)}</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      CUESTIONARIO.forEach(f => {
+        f.preguntas.forEach(p => {
+          const key = p.code.replace(/\./g, "-");
+          const val = evaluacion.respuestas[p.code]?.impacto || "";
+          actualizarBotonPill(f.id, key, val);
+        });
+      });
+
+      recalcularTodo();
+    }
+
+    function toggleFactor(id) {
+      const body = document.getElementById("body-" + id);
+      const icon = document.getElementById("icon-" + id);
+      const collapsed = body.classList.toggle("collapsed");
+      icon.textContent = collapsed ? "+" : "−";
+    }
+
+    function togglePill(factorId, key, event) {
+      event.stopPropagation();
+      const wrap = document.getElementById(`wrap-${factorId}-${key}`);
+      const yaAbierto = wrap.classList.contains("open");
+      document.querySelectorAll(".pill-select-wrap.open").forEach(w => w.classList.remove("open"));
+      if (!yaAbierto) wrap.classList.add("open");
+    }
+
+    function seleccionarOpcion(factorId, key, valor, event) {
+      event.stopPropagation();
+      const code = key.replace(/-/g, ".");
+      evaluacion.respuestas[code] = { impacto: valor };
+      actualizarBotonPill(factorId, key, valor);
+      document.querySelectorAll(".pill-select-wrap.open").forEach(w => w.classList.remove("open"));
+      recalcularTodo();
+    }
+
+    function actualizarBotonPill(factorId, key, valor) {
+      const btn = document.getElementById(`btn-${factorId}-${key}`);
+      const menu = document.getElementById(`menu-${factorId}-${key}`);
+      if (!btn || !menu) return;
+      const opt = OPCIONES.find(o => o.value === valor) || OPCIONES[0];
+      btn.className = "pill-select-btn";
+      if (opt.pill) btn.classList.add(opt.pill);
+      btn.querySelector(".value-txt").textContent = opt.label;
+      menu.querySelectorAll(".pill-option").forEach(o => {
+        o.classList.toggle("selected", o.dataset.value === valor);
+      });
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".pill-select-wrap.open").forEach(w => w.classList.remove("open"));
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".pill-select-wrap.open").forEach(w => w.classList.remove("open"));
+      }
+    });
+
+    // =========================================
+    // CÁLCULOS / RENDERIZADO
+    // =========================================
+    function recalcularTodo() {
+      const promedios = {};
+      CUESTIONARIO.forEach(factor => {
+        const avg = calcularFactor(factor);
+        promedios[factor.id] = avg;
+        const badge = document.getElementById("avg-" + factor.id);
+        if (badge) badge.textContent = avg === null ? "—" : avg.toFixed(2);
+      });
+
+      const vals = Object.values(promedios).filter(v => v !== null);
+      const final = vals.length ? vals.reduce((s,v)=>s+v,0) / vals.length : null;
+      const clasif = clasificarRiesgo(final);
+
+      document.getElementById("resultadosFactores").innerHTML = CUESTIONARIO.map(f => {
+        const avg = promedios[f.id];
+        const c = clasificarRiesgo(avg);
+        return `
+          <div class="result-card" style="border-left-color:${c.color};">
+            <div class="lbl">${f.label}</div>
+            <div class="val">${avg === null ? "—" : avg.toFixed(2)}</div>
+            <div class="sub">${c.texto}</div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("clasifRiesgo").textContent = clasif.texto;
+      document.getElementById("clasifMadurez").textContent = "Nivel de Madurez CMMI: " + clasif.madurez;
+      document.getElementById("npsCalificacionObtenida").value = final === null ? "—" : final.toFixed(2);
+      document.getElementById("npsClasificacion").value = clasif.texto;
+
+      renderMapa();
+      renderRiesgos();
+    }
+
+    function renderRiesgos() {
+      const tbody = document.getElementById("riesgosTbody");
+      if (evaluacion.riesgos.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">No hay riesgos registrados. Agrega el primero.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = evaluacion.riesgos.map((r, idx) => {
+        const sem = calcularSemaforo(r.probabilidad, r.impacto);
+        return `<tr>
+          <td style="text-align:center; font-weight:700;">${idx + 1}</td>
+          <td><input type="text" value="${r.descripcion || ""}" onchange="actualizarRiesgo(${idx}, 'descripcion', this.value)"></td>
+          <td><select onchange="actualizarRiesgo(${idx}, 'categoria', this.value)">
+            <option value="">—</option>
+            ${CATEGORIAS_BIS.map(c => `<option value="${c}" ${r.categoria === c ? "selected" : ""}>${c}</option>`).join("")}
+          </select></td>
+          <td><select onchange="actualizarRiesgo(${idx}, 'atendido', this.value)">
+            <option value="NO" ${r.atendido === "NO" ? "selected" : ""}>NO</option>
+            <option value="SI" ${r.atendido === "SI" ? "selected" : ""}>SI</option>
+          </select></td>
+          <td><input type="text" value="${r.causas || ""}" onchange="actualizarRiesgo(${idx}, 'causas', this.value)"></td>
+          <td><input type="text" value="${r.consecuencias || ""}" onchange="actualizarRiesgo(${idx}, 'consecuencias', this.value)"></td>
+          <td><input type="text" value="${r.areaImpacto || ""}" onchange="actualizarRiesgo(${idx}, 'areaImpacto', this.value)"></td>
+          <td><input type="text" value="${r.responsable || ""}" onchange="actualizarRiesgo(${idx}, 'responsable', this.value)"></td>
+          <td><select onchange="actualizarRiesgo(${idx}, 'probabilidad', this.value)">
+            <option value="">—</option>
+            <option value="ALTA" ${r.probabilidad === "ALTA" ? "selected" : ""}>ALTA</option>
+            <option value="MEDIA" ${r.probabilidad === "MEDIA" ? "selected" : ""}>MEDIA</option>
+            <option value="BAJA" ${r.probabilidad === "BAJA" ? "selected" : ""}>BAJA</option>
+          </select></td>
+          <td><select onchange="actualizarRiesgo(${idx}, 'impacto', this.value)">
+            <option value="">—</option>
+            <option value="ALTO" ${r.impacto === "ALTO" ? "selected" : ""}>ALTO</option>
+            <option value="MEDIO" ${r.impacto === "MEDIO" ? "selected" : ""}>MEDIO</option>
+            <option value="BAJO" ${r.impacto === "BAJO" ? "selected" : ""}>BAJO</option>
+          </select></td>
+          <td style="text-align:center;">${sem ? `<span class="semaforo sem-${sem}">${sem}</span>` : "—"}</td>
+          <td><select onchange="actualizarRiesgo(${idx}, 'estadoMitigacion', this.value)">
+            <option value="No Mitigado" ${r.estadoMitigacion === "No Mitigado" ? "selected" : ""}>No Mitigado</option>
+            <option value="En Proceso" ${r.estadoMitigacion === "En Proceso" ? "selected" : ""}>En Proceso</option>
+            <option value="Mitigado" ${r.estadoMitigacion === "Mitigado" ? "selected" : ""}>Mitigado</option>
+          </select></td>
+          <td><button type="button" class="btn btn-sm btn-danger" onclick="eliminarRiesgo(${idx})">&times;</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function calcularSemaforo(prob, imp) {
+      if (!prob || !imp) return null;
+      if (prob === "ALTA") { if (imp === "ALTO") return 3; if (imp === "MEDIO") return 2; return 1; }
+      if (prob === "MEDIA") { if (imp === "ALTO") return 6; if (imp === "MEDIO") return 5; return 4; }
+      if (prob === "BAJA") { if (imp === "ALTO") return 9; if (imp === "MEDIO") return 8; return 7; }
+      return null;
+    }
+
+    function agregarRiesgo() {
+      if (evaluacion.riesgos.length >= 15) { alert("Se alcanzó el máximo de 15 riesgos permitidos."); return; }
+      evaluacion.riesgos.push({ descripcion: "", categoria: "", atendido: "NO", causas: "", consecuencias: "",
+        areaImpacto: "", responsable: "", probabilidad: "", impacto: "", estadoMitigacion: "No Mitigado" });
+      renderRiesgos();
+    }
+
+    function actualizarRiesgo(idx, campo, valor) {
+      evaluacion.riesgos[idx][campo] = valor;
+      renderRiesgos();
+      renderMapa();
+    }
+
+    function eliminarRiesgo(idx) {
+      if (confirm("¿Eliminar este riesgo?")) {
+        evaluacion.riesgos.splice(idx, 1);
+        renderRiesgos();
+        renderMapa();
+      }
+    }
+
+    // ✅ MAPA ACTUALIZADO: SIN TEXTOS DE ESTRATEGIA EN LAS CELDAS
+    function renderMapa() {
+      const grid = document.getElementById("mapaGrid");
+      const probs = ["ALTA", "MEDIA", "BAJA"];
+      const imps = ["BAJO", "MEDIO", "ALTO"];
+      const colores = {
+        "ALTA-BAJO": "#84cc16", "ALTA-MEDIO": "#f59e0b", "ALTA-ALTO": "#dc2626",
+        "MEDIA-BAJO": "#84cc16", "MEDIA-MEDIO": "#f59e0b", "MEDIA-ALTO": "#dc2626",
+        "BAJA-BAJO": "#16a34a", "BAJA-MEDIO": "#84cc16", "BAJA-ALTO": "#f59e0b"
+      };
+
+      let html = `<div class="mapa-header"></div>`;
+      imps.forEach(imp => html += `<div class="mapa-header">${imp}</div>`);
+
+      probs.forEach(prob => {
+        html += `<div class="mapa-header">${prob}</div>`;
+        imps.forEach(imp => {
+          const count = evaluacion.riesgos.filter(r => r.probabilidad === prob && r.impacto === imp).length;
+          const key = `${prob}-${imp}`;
+          html += `<div class="mapa-cell" style="background:${colores[key]};">
+            ${count > 0 ? `<div class="count">${count}</div>` : ""}
+          </div>`;
+        });
+      });
+      grid.innerHTML = html;
+    }
+
+    // =========================================
+    // DATOS BÁSICOS / INFO / COMPROMISOS
+    // =========================================
+    const CAMPOS_DATOS = {
+      npsNombre: "nombre", npsPlanEstrategico: "planEstrategico", npsTipoProducto: "tipoProducto",
+      npsFase: "fase", npsDescripcion: "descripcion", npsVpPromotora: "vpPromotora",
+      npsDuenoProducto: "duenoProducto", npsResponsableProducto: "responsableProducto",
+      npsParticipantes: "participantes", npsFechaRealizacion: "fechaRealizacion",
+      npsRevisadoPor: "revisadoPor", npsProximaEvaluacion: "proximaEvaluacion"
+    };
+
+    function leerDatosBasicos() {
+      Object.keys(CAMPOS_DATOS).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) evaluacion.datos[CAMPOS_DATOS[id]] = el.value;
+      });
+    }
+    function precargarDatosBasicos() {
+      Object.keys(CAMPOS_DATOS).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = evaluacion.datos[CAMPOS_DATOS[id]] || "";
+      });
+    }
+
+    const CAMPOS_INFO = {
+      infoExisteMercado: "existeMercado", infoAntecedentes: "antecedentes",
+      infoObjetivo: "objetivo", infoCompetencia: "competencia",
+      infoMontoMensual: "montoMensual", infoVolumenMensual: "volumenMensual"
+    };
+
+    function leerInformacion() {
+      Object.keys(CAMPOS_INFO).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) evaluacion.info[CAMPOS_INFO[id]] = el.value;
+      });
+    }
+    function precargarInformacion() {
+      Object.keys(CAMPOS_INFO).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = evaluacion.info[CAMPOS_INFO[id]] || "";
+      });
+    }
+
+    function renderCompromisos() {
+      const cont = document.getElementById("compromisosContainer");
+      cont.innerHTML = evaluacion.compromisos.map((c, idx) => `
+        <div class="field-block">
+          <label>Compromiso ${idx + 1}</label>
+          <input type="text" class="ev-input" value="${c || ""}" onchange="evaluacion.compromisos[${idx}] = this.value">
+        </div>
+      `).join("");
+    }
+    function leerCompromisos() {
+      document.querySelectorAll("#compromisosContainer input").forEach((inp, idx) => {
+        evaluacion.compromisos[idx] = inp.value;
+      });
+    }
+
+    // =========================================
+    // GUARDAR / EJECUTAR + LIMPIAR
+    // =========================================
+    function guardarEvaluacion() {
+      leerDatosBasicos();
+      leerInformacion();
+      leerCompromisos();
+
+      if (!evaluacion.datos.nombre || !evaluacion.datos.nombre.trim()) {
+        alert("Debes ingresar el nombre del Producto & Servicio antes de ejecutar la evaluación.");
+        return;
+      }
+
+      const promedios = {};
+      CUESTIONARIO.forEach(f => { promedios[f.id] = calcularFactor(f); });
+      const vals = Object.values(promedios).filter(v => v !== null);
+      const final = vals.length ? vals.reduce((s,v)=>s+v,0) / vals.length : null;
+      const clasif = clasificarRiesgo(final);
+
+      const registro = {
+        id: "EV-" + Date.now(),
+        fechaRegistro: new Date().toISOString(),
+        datos: JSON.parse(JSON.stringify(evaluacion.datos)),
+        respuestas: JSON.parse(JSON.stringify(evaluacion.respuestas)),
+        riesgos: JSON.parse(JSON.stringify(evaluacion.riesgos)),
+        info: JSON.parse(JSON.stringify(evaluacion.info)),
+        compromisos: [...evaluacion.compromisos],
+        calificacionFinal: final,
+        clasificacion: clasif.texto,
+        madurez: clasif.madurez,
+        promedios
+      };
+
+      historial.unshift(registro);
+      localStorage.setItem(HISTORIAL_KEY, JSON.stringify(historial));
+
+      alert("✅ Evaluación ejecutada y guardada en el historial. El formulario se limpiará para una nueva evaluación.");
+
+      limpiarFormulario();
+      renderHistorial();
+    }
+
+    window.limpiarFormulario = function() {
+      if (!confirm("¿Deseas limpiar todo el formulario para iniciar una nueva evaluación?")) return;
+      evaluacion = construirEvaluacionInicial();
+      localStorage.removeItem(STORAGE_KEY);
+
+      document.querySelectorAll(".ev-input").forEach(el => { if (el.type !== "hidden") el.value = ""; });
+      document.getElementById("npsPlanEstrategico").value = "false";
+      document.getElementById("npsFase").value = "Idea";
+      document.getElementById("infoExisteMercado").value = "false";
+      document.getElementById("infoAntecedentes").value = "false";
+      document.getElementById("npsCalificacionObtenida").value = "";
+      document.getElementById("npsClasificacion").value = "";
+
+      renderCuestionario();
+      renderCompromisos();
+      recalcularTodo();
+      document.querySelectorAll(".main-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      document.querySelector('[data-tab="datos"]').classList.add("active");
+      document.getElementById("tab-datos").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // =========================================
+    // HISTORIAL
+    // =========================================
+    function renderHistorial() {
+      const tbody = document.getElementById("historialTbody");
+      if (historial.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Aún no hay evaluaciones registradas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = historial.map((h, idx) => {
+        const badgeCls = h.calificacionFinal === null ? "badge-bajo" :
+                         h.calificacionFinal <= 1.99 ? "badge-muyalto" :
+                         h.calificacionFinal <= 2.99 ? "badge-alto" :
+                         h.calificacionFinal <= 3.99 ? "badge-medio" : "badge-bajo";
+        const fecha = new Date(h.fechaRegistro).toLocaleString("es-VE");
+        return `<tr>
+          <td><small>${fecha}</small></td>
+          <td><strong>${h.datos.nombre}</strong></td>
+          <td>${h.datos.tipoProducto || "—"}</td>
+          <td>${h.datos.fase || "—"}</td>
+          <td>${h.calificacionFinal === null ? "—" : h.calificacionFinal.toFixed(2)}</td>
+          <td><span class="badge-hist ${badgeCls}">${h.clasificacion}</span></td>
+          <td>${h.madurez}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary" onclick="verInformeHistorial(${idx})">
+              <i class="bi bi-file-text"></i> Informe
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="eliminarHistorial(${idx})">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    window.verInformeHistorial = function(idx) {
+      const h = historial[idx];
+      if (!h) return;
+      historialSeleccionadoIdx = idx;
+
+      document.getElementById("modalInformeTitulo").textContent =
+        `Informe Ejecutivo · ${h.datos.nombre}`;
+
+      let html = `
+        <div class="mb-3">
+          <div class="small text-muted">Evaluación ejecutada el ${new Date(h.fechaRegistro).toLocaleString("es-VE")}</div>
+          <div class="d-flex gap-2 flex-wrap mt-2">
+            <span class="badge-hist ${h.calificacionFinal <= 1.99 ? 'badge-muyalto' : h.calificacionFinal <= 2.99 ? 'badge-alto' : h.calificacionFinal <= 3.99 ? 'badge-medio' : 'badge-bajo'}">${h.clasificacion}</span>
+            <span class="badge-hist" style="background:#e0f2fe;color:#075985;">Calificación: ${h.calificacionFinal === null ? "—" : h.calificacionFinal.toFixed(2)}</span>
+            <span class="badge-hist" style="background:#f3e8ff;color:#6b21a8;">Madurez CMMI: ${h.madurez}</span>
+          </div>
+        </div>
+
+        <h6 class="fw-bold text-primary">Datos del Producto & Servicio</h6>
+        <table class="table table-sm table-bordered">
+          <tbody>
+            <tr><th style="width:220px;">Nombre</th><td>${h.datos.nombre || "—"}</td></tr>
+            <tr><th>Tipo de producto</th><td>${h.datos.tipoProducto || "—"}</td></tr>
+            <tr><th>Fase</th><td>${h.datos.fase || "—"}</td></tr>
+            <tr><th>Plan estratégico</th><td>${h.datos.planEstrategico === "true" ? "Sí - Alineado" : "No - No alineado"}</td></tr>
+            <tr><th>VP Promotora</th><td>${h.datos.vpPromotora || "—"}</td></tr>
+            <tr><th>Dueño del Producto</th><td>${h.datos.duenoProducto || "—"}</td></tr>
+            <tr><th>Responsable</th><td>${h.datos.responsableProducto || "—"}</td></tr>
+            <tr><th>Fecha realización</th><td>${h.datos.fechaRealizacion || "—"}</td></tr>
+            <tr><th>Revisado por</th><td>${h.datos.revisadoPor || "—"}</td></tr>
+          </tbody>
+        </table>
+
+        <h6 class="fw-bold text-primary mt-3">Resultados por Factor</h6>
+        <table class="table table-sm table-bordered">
+          <thead><tr><th>Factor</th><th style="width:120px;">Promedio</th><th style="width:160px;">Clasificación</th></tr></thead>
+          <tbody>
+            ${CUESTIONARIO.map(f => {
+              const avg = h.promedios ? h.promedios[f.id] : null;
+              const c = clasificarRiesgo(avg);
+              return `<tr><td>${f.label}</td><td>${avg === null ? "—" : avg.toFixed(2)}</td><td>${c.texto}</td></tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+
+        <h6 class="fw-bold text-primary mt-3">Riesgos Identificados</h6>
+        ${h.riesgos.length === 0 ? `<p class="text-muted small">Sin riesgos registrados.</p>` : `
+        <table class="table table-sm table-bordered">
+          <thead><tr><th>#</th><th>Descripción</th><th>Categoría</th><th>Prob.</th><th>Impacto</th><th>Sem.</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${h.riesgos.map((r, i) => `<tr>
+              <td>${i+1}</td>
+              <td>${r.descripcion || "—"}</td>
+              <td>${r.categoria || "—"}</td>
+              <td>${r.probabilidad || "—"}</td>
+              <td>${r.impacto || "—"}</td>
+              <td>${calcularSemaforo(r.probabilidad, r.impacto) || "—"}</td>
+              <td>${r.estadoMitigacion || "—"}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`}
+
+        ${h.compromisos.some(c => c) ? `
+        <h6 class="fw-bold text-primary mt-3">Compromisos</h6>
+        <ul class="small">
+          ${h.compromisos.filter(c => c).map((c, i) => `<li>${c}</li>`).join("")}
+        </ul>` : ""}
+      `;
+
+      document.getElementById("modalInformeBody").innerHTML = html;
+      new bootstrap.Modal(document.getElementById("modalInforme")).show();
+    };
+
+    window.eliminarHistorial = function(idx) {
+      if (!confirm("¿Eliminar esta evaluación del historial?")) return;
+      historial.splice(idx, 1);
+      localStorage.setItem(HISTORIAL_KEY, JSON.stringify(historial));
+      renderHistorial();
+    };
+
+    window.limpiarHistorial = function() {
+      if (!confirm("¿Vaciar todo el historial de evaluaciones?")) return;
+      historial = [];
+      localStorage.removeItem(HISTORIAL_KEY);
+      renderHistorial();
+    };
+
+    // =========================================
+    // EXPORTACIONES
+    // =========================================
+    function descargarCSV(filename, filas) {
+      const csv = filas.map(f => f.map(cel => `"${String(cel ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.exportarExcel = function() {
+      leerDatosBasicos(); leerInformacion(); leerCompromisos();
+      const filas = [
+        ["EVALUACIÓN DE RIESGOS DE NUEVOS PRODUCTOS Y SERVICIOS"],
+        [],
+        ["Nombre del producto", evaluacion.datos.nombre],
+        ["Plan estratégico", evaluacion.datos.planEstrategico],
+        ["Tipo de producto", evaluacion.datos.tipoProducto],
+        ["Fase", evaluacion.datos.fase],
+        ["Descripción", evaluacion.datos.descripcion],
+        ["VP Promotora", evaluacion.datos.vpPromotora],
+        ["Dueño del producto", evaluacion.datos.duenoProducto],
+        ["Responsable", evaluacion.datos.responsableProducto],
+        ["Participantes", evaluacion.datos.participantes],
+        ["Fecha realización", evaluacion.datos.fechaRealizacion],
+        ["Revisado por", evaluacion.datos.revisadoPor],
+        ["Próxima evaluación", evaluacion.datos.proximaEvaluacion],
+        [],
+        ["RESULTADOS POR FACTOR"],
+        ...CUESTIONARIO.map(f => [f.label, calcularFactor(f) === null ? "—" : calcularFactor(f).toFixed(2)]),
+        [],
+        ["CALIFICACIÓN FINAL", document.getElementById("npsCalificacionObtenida").value],
+        ["CLASIFICACIÓN", document.getElementById("npsClasificacion").value],
+        [],
+        ["RIESGOS IDENTIFICADOS"],
+        ["N°","Descripción","Categoría","Atendido","Causas","Consecuencias","Área","Responsable","Probabilidad","Impacto","Semáforo","Estado Mitigación"],
+        ...evaluacion.riesgos.map((r, i) => [
+          i+1, r.descripcion, r.categoria, r.atendido, r.causas, r.consecuencias,
+          r.areaImpacto, r.responsable, r.probabilidad, r.impacto,
+          calcularSemaforo(r.probabilidad, r.impacto) || "—", r.estadoMitigacion
+        ]),
+        [],
+        ["COMPROMISOS"],
+        ...evaluacion.compromisos.map((c, i) => [`Compromiso ${i+1}`, c])
+      ];
+      descargarCSV("Evaluacion_NPS.csv", filas);
+    };
+
+    window.exportarPDF = function() {
+      leerDatosBasicos(); leerInformacion();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      doc.setFillColor(30, 58, 95);
+      doc.rect(0, 0, 210, 22, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("Evaluación de Riesgos de Nuevos Productos y Servicios", 14, 12);
+      doc.setFontSize(9);
+      doc.text("Instrumento ERO-NPS · Basilea II/III", 14, 18);
+      doc.setTextColor(80, 80, 80);
+      doc.setFontSize(10);
+      doc.text(`Generado: ${new Date().toLocaleString("es-VE")}`, 14, 28);
+
+      doc.autoTable({
+        startY: 33,
+        head: [["Campo", "Valor"]],
+        body: [
+          ["Nombre del producto", evaluacion.datos.nombre],
+          ["Tipo de producto", evaluacion.datos.tipoProducto],
+          ["Fase", evaluacion.datos.fase],
+          ["VP Promotora", evaluacion.datos.vpPromotora],
+          ["Dueño del producto", evaluacion.datos.duenoProducto],
+          ["Responsable", evaluacion.datos.responsableProducto],
+          ["Fecha realización", evaluacion.datos.fechaRealizacion],
+          ["Revisado por", evaluacion.datos.revisadoPor]
+        ],
+        styles: { fontSize: 9, cellPadding: 3 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 },
+        columnStyles: { 0: { cellWidth: 55, fontStyle: "bold" } }
+      });
+
+      let y = doc.lastAutoTable.finalY + 8;
+      doc.setFontSize(12);
+      doc.setTextColor(30, 58, 95);
+      doc.text("Resultados por factor", 14, y); y += 6;
+
+      doc.autoTable({
+        startY: y,
+        head: [["Factor", "Promedio", "Clasificación"]],
+        body: CUESTIONARIO.map(f => {
+          const avg = calcularFactor(f);
+          return [f.label, avg === null ? "—" : avg.toFixed(2), clasificarRiesgo(avg).texto];
+        }),
+        styles: { fontSize: 8, cellPadding: 2.5 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 }
+      });
+      y = doc.lastAutoTable.finalY + 6;
+      doc.setFontSize(12);
+      doc.text("Calificación final", 14, y); y += 6;
+      doc.setFontSize(10);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Calificación: ${document.getElementById("npsCalificacionObtenida").value} · ${document.getElementById("npsClasificacion").value}`, 14, y);
+      y += 12;
+
+      if (evaluacion.riesgos.length > 0) {
+        doc.setFontSize(12);
+        doc.setTextColor(30, 58, 95);
+        doc.text("Riesgos identificados", 14, y); y += 6;
+        doc.autoTable({
+          startY: y,
+          head: [["#", "Descripción", "Categoría", "Prob.", "Impacto", "Sem.", "Estado"]],
+          body: evaluacion.riesgos.map((r, i) => [
+            i+1, (r.descripcion || "").substring(0, 50), r.categoria || "", r.probabilidad || "",
+            r.impacto || "", calcularSemaforo(r.probabilidad, r.impacto) || "—", r.estadoMitigacion
+          ]),
+          styles: { fontSize: 7.5, cellPadding: 2 },
+          headStyles: { fillColor: [30,58,95], textColor: 255 }
+        });
+        y = doc.lastAutoTable.finalY + 6;
+      }
+
+      if (y > 250) { doc.addPage(); y = 20; }
+      doc.setFontSize(12);
+      doc.setTextColor(30, 58, 95);
+      doc.text("Compromisos", 14, y); y += 6;
+      evaluacion.compromisos.forEach((c, i) => {
+        if (c) { doc.setFontSize(9); doc.setTextColor(80, 80, 80); doc.text(`${i+1}. ${c.substring(0, 90)}`, 14, y); y += 5; }
+      });
+
+      doc.save(`Evaluacion_NPS_${(evaluacion.datos.nombre || "producto").replace(/\s+/g, "_")}.pdf`);
+    };
+
+    window.exportarHistorialPDF = function() {
+      if (historialSeleccionadoIdx < 0) return;
+      const h = historial[historialSeleccionadoIdx];
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      doc.setFillColor(30, 58, 95);
+      doc.rect(0, 0, 210, 22, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.text("Informe Ejecutivo de Evaluación NPS", 14, 12);
+      doc.setFontSize(9);
+      doc.text("Instrumento ERO-NPS · Basilea II/III", 14, 18);
+
+      let y = 30;
+      doc.setTextColor(30, 58, 95);
+      doc.setFontSize(13);
+      doc.text(h.datos.nombre || "Producto/Servicio", 14, y); y += 6;
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Fecha: ${new Date(h.fechaRegistro).toLocaleString("es-VE")} · Clasificación: ${h.clasificacion} · Madurez: ${h.madurez}`, 14, y);
+      y += 8;
+
+      doc.autoTable({
+        startY: y,
+        head: [["Campo", "Valor"]],
+        body: [
+          ["Tipo de producto", h.datos.tipoProducto || "—"],
+          ["Fase", h.datos.fase || "—"],
+          ["VP Promotora", h.datos.vpPromotora || "—"],
+          ["Dueño del producto", h.datos.duenoProducto || "—"],
+          ["Responsable", h.datos.responsableProducto || "—"],
+          ["Calificación final", h.calificacionFinal === null ? "—" : h.calificacionFinal.toFixed(2)]
+        ],
+        styles: { fontSize: 9, cellPadding: 3 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 },
+        columnStyles: { 0: { cellWidth: 55, fontStyle: "bold" } }
+      });
+      y = doc.lastAutoTable.finalY + 6;
+
+      doc.setFontSize(11);
+      doc.setTextColor(30, 58, 95);
+      doc.text("Resultados por factor", 14, y); y += 5;
+      doc.autoTable({
+        startY: y,
+        head: [["Factor", "Promedio", "Clasificación"]],
+        body: CUESTIONARIO.map(f => {
+          const avg = h.promedios ? h.promedios[f.id] : null;
+          return [f.label, avg === null ? "—" : avg.toFixed(2), clasificarRiesgo(avg).texto];
+        }),
+        styles: { fontSize: 8, cellPadding: 2.5 },
+        headStyles: { fillColor: [30,58,95], textColor: 255 }
+      });
+      y = doc.lastAutoTable.finalY + 6;
+
+      if (h.riesgos.length > 0) {
+        doc.setFontSize(11);
+        doc.text("Riesgos identificados", 14, y); y += 5;
+        doc.autoTable({
+          startY: y,
+          head: [["#", "Descripción", "Categoría", "Prob.", "Impacto", "Sem."]],
+          body: h.riesgos.map((r, i) => [
+            i+1, (r.descripcion || "").substring(0, 55), r.categoria || "",
+            r.probabilidad || "", r.impacto || "", calcularSemaforo(r.probabilidad, r.impacto) || "—"
+          ]),
+          styles: { fontSize: 7.5, cellPadding: 2 },
+          headStyles: { fillColor: [30,58,95], textColor: 255 }
+        });
+      }
+
+      doc.save(`Informe_${(h.datos.nombre || "producto").replace(/\s+/g, "_")}.pdf`);
+    };
+
+    // =========================================
+    // NAVEGACIÓN
+    // =========================================
+    function configurarTabs() {
+      document.querySelectorAll(".main-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".main-tab").forEach(t => t.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+          tab.classList.add("active");
+          const target = document.getElementById("tab-" + tab.dataset.tab);
+          if (target) target.classList.add("active");
+          if (tab.dataset.tab === "mapa") renderMapa();
+          if (tab.dataset.tab === "resultados") recalcularTodo();
+          if (tab.dataset.tab === "historial") renderHistorial();
+        });
+      });
+    }
+
+    // =========================================
+    // INICIALIZACIÓN
+    // =========================================
+    function init() {
+      cargarDatos();
+      configurarTabs();
+      renderCuestionario();
+      precargarDatosBasicos();
+      precargarInformacion();
+      renderCompromisos();
+      renderRiesgos();
+      renderMapa();
+      recalcularTodo();
+      renderHistorial();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
